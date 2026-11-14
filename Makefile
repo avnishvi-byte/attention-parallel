@@ -10,13 +10,20 @@ CXXFLAGS = -O3 -std=c++17 -fopenmp -Wall -Wextra -Icommon
 NVCC      = nvcc
 NVCCFLAGS = -O3 -std=c++17 -arch=$(ARCH) -Icommon -Igpu
 
+# CUDA install folder, taken from the location of nvcc unless the cuda module already sets it.
+CUDA_HOME ?= $(patsubst %/bin/nvcc,%,$(shell which nvcc 2>/dev/null))
+MPICXX     = mpicxx
+MPIFLAGS   = -O3 -std=c++17 -Wall -Icommon -Igpu -I$(CUDA_HOME)/include
+CUDA_LIBS  = -L$(CUDA_HOME)/lib64 -lcudart
+
 HEADERS = $(wildcard common/*.h)
 
-.PHONY: cpu gpu all test clean
+.PHONY: cpu gpu mpi all test clean
 
 cpu: bin/cpu_omp
 gpu: bin/gpu_attention
-all: cpu gpu
+mpi: bin/mpi_gpu
+all: cpu gpu mpi
 
 bin build:
 	mkdir -p $@
@@ -32,6 +39,12 @@ build/main_gpu.o: gpu/main_gpu.cu gpu/kernels.h $(HEADERS) | build
 
 bin/gpu_attention: build/main_gpu.o build/kernels.o | bin
 	$(NVCC) $(NVCCFLAGS) $^ -o $@
+
+build/main_mpi.o: mpi/main_mpi.cpp gpu/kernels.h $(HEADERS) | build
+	$(MPICXX) $(MPIFLAGS) -c $< -o $@
+
+bin/mpi_gpu: build/main_mpi.o build/kernels.o | bin
+	$(MPICXX) $^ -o $@ $(CUDA_LIBS)
 
 test: cpu
 	./bin/cpu_omp --demo
