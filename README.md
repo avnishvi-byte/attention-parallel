@@ -1,0 +1,211 @@
+# Parallel Attention on GPUs
+
+CSCI 596 (Scientific Computing and Visualization) final project, USC.
+
+This project implements transformer self-attention (single head, FP32) four ways: OpenMP on the CPU,
+a naive CUDA version, a shared memory tiled CUDA version, and MPI + CUDA across several GPUs. Every
+version is checked against the same CPU reference and timed the same way. A simple performance model
+predicts multi-GPU scaling and is compared with the measured numbers. Finally, the naive kernel is fed
+the real queries and keys of GPT-2 to visualize what a trained language model pays attention to.
+
+## The molecular dynamics analogy
+
+Attention is an all-pairs problem, just like molecular dynamics (MD).
+
+| Molecular dynamics | Attention |
+| --- | --- |
+| N atoms | L tokens (words) |
+| every atom interacts with every atom | every word attends to every word |
+| pair force from distance | pair score from a dot product q_i . k_j |
+| sum the forces on each atom | weighted sum of values for each word |
+| O(N^2) work per step | O(L^2 d) work per layer |
+| spatial decomposition over ranks | query rows split over GPUs |
+| atoms near a boundary are copied between ranks | keys and values are gathered to every rank |
+
+The same tools that make MD fast (data reuse in fast memory, splitting the work over processors,
+and paying for communication) make attention fast.
+
+## The math
+
+For L tokens and head dimension d, with Q, K, V stored as row-major L x d arrays:
+
+```
+S = Q K^T / sqrt(d)        L x L scores
+P = softmax(S) per row     the row max is subtracted before exp, for numerical stability
+O = P V                    L x d output
+```
+
+FLOP count reported everywhere: **4 L^2 d** (2 L^2 d for Q K^T and 2 L^2 d for P V).
+The softmax FLOPs (about 5 L^2) are ignored, so the GFLOP/s numbers are slight underestimates.
+
+## Repository layout
+
+```
+common/     data.h (deterministic input generator), check.h (CPU reference and comparison),
+            timer.h (median, GFLOP/s), csv.h (result line), args.h (command line), demo.h (4-word example)
+cpu/        attention_omp.cpp        cpu_omp: OpenMP, one query row per loop iteration
+gpu/        kernels.h, kernels.cu    naive and tiled CUDA kernels
+            main_gpu.cu              gpu_naive and gpu_tiled driver (bin/gpu_attention --kernel ...)
+mpi/        main_mpi.cpp             mpi_gpu: MPI + CUDA, one GPU per rank
+jobs/       job_cpu.slurm, job_gpu.slurm, job_mpi.slurm
+analysis/   plot.py (charts), gpt2_heatmap.py (GPT-2 attention heatmaps)
+results/    results.csv, job logs and PNGs (generated)
+explained/  line by line explanation of the whole code base
+```
+
+## The four versions
+
+1. **cpu_omp** (`bin/cpu_omp`): `#pragma omp parallel for` over query rows. Each thread computes one
+   full row of scores, its softmax, and its output row. This is the reference.
+2. **gpu_naive** (`bin/gpu_attention --kernel naive`): three kernels. The scores kernel uses one thread per
+   (i, j) pair, the softmax kernel uses one block per row with shared memory reductions for the max and
+   the sum, and the output kernel uses one thread per output element (i, k). Everything reads global memory.
+3. **gpu_tiled** (`bin/gpu_attention --kernel tiled`): the scores and output kernels load 16 x 16 tiles
+   (`TILE = 16`) into shared memory so each value read from global memory is reused 16 times.
+   The softmax kernel is shared with gpu_naive.
+4. **mpi_gpu** (`bin/mpi_gpu`): one MPI rank per GPU. Rank r owns query rows [r L/P, (r+1) L/P).
+   Each rank generates only its own rows of Q, K and V, then `MPI_Allgather` gives every rank all of
+   K and V, and each rank runs the tiled kernels on its own rows. `comm_ms` (Allgather) and `compute_ms`
+   (kernels) are recorded separately. L must be divisible by P and by 16.
+
+All inputs come from `common/data.h`: value(matrix, row, col, seed) is a splitmix64 hash mapped to
+[-1, 1), so every version and every MPI rank produces identical numbers without communicating.
+
+## Correctness checks
+
+Every run compares its output with a double precision CPU reference. For L <= 2048 every row is
+checked; for larger L, `--check-rows N` random rows are checked (default 64). In mpi_gpu each rank
+checks its own rows and the worst error is combined with `MPI_Allreduce`. A run prints **PASS**
+when the max absolute error is below 1e-4.
+
+`--demo` (cpu_omp and gpu_naive) runs a 4-word example with Q = K = V = X and no 1/sqrt(d) scaling:
+cat = [1, 0], sat = [0, 1], mat = [0.5, 0.5], it = [0.9, 0.1]. It prints the scores, the softmax
+percentages and the outputs, and checks that "it" attends about 33% to cat, 15% to sat, 22% to mat,
+30% to itself, with output about [0.71, 0.29].
+
+## Timing and output
+
+* GPU: CUDA events, 2 warm-up runs, then `--reps` runs (default 10), median reported.
+  The host to device copy of Q, K and V is timed separately as `h2d_ms`.
+* CPU: `omp_get_wtime`, median of `--reps` runs.
+* MPI: `MPI_Barrier` before every timed section, `MPI_Wtime`, median per rank, max over ranks.
+  `time_ms = comm_ms + compute_ms`.
+
+Every run appends one line to the file given by `--csv`:
+
+```
+version,L,d,workers,time_ms,comm_ms,compute_ms,h2d_ms,gflops,max_abs_err,status
+```
+
+`workers` is the number of OpenMP threads or GPUs. Fields that do not apply are 0.
+
+## Running on CARC Discovery, step by step
+
+**1. Copy the project to Discovery** (from your laptop, in the folder that contains `attention-parallel`):
+
+```bash
+scp -r attention-parallel <netid>@discovery.usc.edu:~/
+```
+
+**2. Log in and go to the project:**
+
+```bash
+ssh <netid>@discovery.usc.edu
+cd ~/attention-parallel
+```
+
+**3. Find the right module names.** The job scripts use the placeholders `gcc`, `cuda` and `openmpi`.
+Check what Discovery calls them and edit the `MODULES=` line at the top of each script if needed:
+
+```bash
+module avail
+module spider cuda
+module spider openmpi
+```
+
+**4. Quick test on the login node** (CPU only, a few seconds):
+
+```bash
+module load gcc
+make test
+```
+
+**5. Submit the jobs** (each one is under 15 minutes and appends to `results/results.csv`):
+
+```bash
+sbatch jobs/job_cpu.slurm
+sbatch jobs/job_gpu.slurm
+sbatch jobs/job_mpi.slurm
+squeue -u $USER
+```
+
+Each job writes its log to `results/job_<name>_<jobid>.out`. Look for PASS lines and for the device name.
+
+**6. Make the charts** (on Discovery, or copy `results/results.csv` to your laptop):
+
+```bash
+pip install --user numpy pandas matplotlib
+python3 analysis/plot.py
+```
+
+### Notes about the jobs
+
+* `job_cpu.slurm` runs cpu_omp at L = 2048 with 1, 2, 4, 8 and 16 threads, plus 16 threads at
+  L = 1024, 4096 and 8192 so the CPU line on the CPU vs GPU chart is complete.
+* `job_gpu.slurm` runs the demo, then gpu_naive and gpu_tiled for L = 1024, 2048, 4096, 8192 (d = 64).
+* `job_mpi.slurm` runs mpi_gpu with 1, 2 and 4 GPUs for L = 4096 and 8192. Discovery GPU nodes have at
+  most 2 A100, A40 or V100 GPUs, so the job asks for 2 nodes with 2 GPUs each: P = 1 and P = 2 run
+  inside one node and P = 4 spans both nodes.
+* The GPU jobs read the compute capability of the GPU they land on and rebuild for it, so the `ARCH`
+  default in the Makefile only matters for manual builds. Find it with
+  `nvidia-smi --query-gpu=name,compute_cap --format=csv`.
+* Slurm reads the `#SBATCH` lines before any shell variable exists, so if you change the account,
+  partition or GPU type, edit both the `#SBATCH` line and the variable below it.
+
+## What each chart shows
+
+**`results/omp_scaling.png`**: cpu_omp time (left) and speedup over one thread (right) at L = 2048,
+with the ideal linear speedup line. The gap from ideal comes from memory bandwidth and from threads
+sharing caches.
+
+**`results/cpu_vs_gpu.png`**: time vs L for cpu_omp with 16 threads, gpu_naive and gpu_tiled on a log
+scale (left), and the achieved GFLOP/s (right). Time grows like L^2 for all versions. The gap between
+naive and tiled is the benefit of reusing data from shared memory.
+
+**`results/mpi_scaling.png`**: measured speedup vs number of GPUs, the ideal line, and the predicted line
+from the model below (left), plus a stacked bar of compute_ms and comm_ms for every run (right).
+
+### The performance model
+
+```
+T_pred(P) = T_compute(1 GPU) / P + T_comm(P)
+T_comm(P) = alpha + bytes(P) / BW,     bytes(P) = 2 L d 4 (P - 1) / P
+```
+
+`bytes(P)` is what one rank receives during the Allgather of K and V (2 matrices, 4 bytes per float,
+everything except its own slice). `plot.py` fits alpha and BW to the measured `comm_ms` at P = 2
+(one point per L, so two points give both unknowns), predicts P = 4, and prints the percent error
+between predicted and measured time. The model is calibrated inside one node and then predicts a run
+that crosses the network between two nodes, so a large error at P = 4 is expected and is part of the
+story: the interconnect, not the GPU, sets the limit. K and V are gathered through host memory, so
+`comm_ms` measures MPI over host memory or the network; only `h2d_ms` covers PCIe.
+
+`plot.py` also prints a summary table of the latest run of every configuration.
+
+## GPT-2 attention visualization
+
+Covered in Phase 5 (`analysis/gpt2_heatmap.py`).
+
+## Limitations and future work
+
+* **Fused FlashAttention style kernel.** The three kernels write the full L x L score matrix to global
+  memory and read it back twice. A fused kernel would keep a block of scores in shared memory and use an
+  online softmax, so memory use drops from O(L^2) to O(L d) and much less memory traffic is needed.
+* **FP16 / BF16 and Tensor Cores.** Everything here is FP32. Half precision with Tensor Cores would be
+  several times faster on A100 class GPUs.
+* **Ring passing with MPI_Sendrecv.** Allgather makes every rank hold all of K and V. Passing K and V
+  blocks around a ring with `MPI_Sendrecv`, overlapped with compute, would keep memory per rank at
+  O(L d / P) and hide the communication.
+* **Multi-node runs.** Only the P = 4 run crosses nodes. More nodes, CUDA-aware MPI (GPU to GPU
+  transfers without the host copy) and NCCL would show where the network becomes the bottleneck.
+* Single head and a single layer only; no batching, no backward pass.
