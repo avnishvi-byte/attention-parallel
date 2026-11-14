@@ -1,17 +1,37 @@
+# GPU architecture. Find the compute capability of your GPU with
+#   nvidia-smi --query-gpu=name,compute_cap --format=csv
+# and drop the dot: 6.0 -> sm_60 (P100), 7.0 -> sm_70 (V100), 8.0 -> sm_80 (A100),
+# 8.6 -> sm_86 (A40), 8.9 -> sm_89 (L40S). Override with: make gpu ARCH=sm_70
+ARCH ?= sm_80
+
 CXX      = g++
 CXXFLAGS = -O3 -std=c++17 -fopenmp -Wall -Wextra -Icommon
 
+NVCC      = nvcc
+NVCCFLAGS = -O3 -std=c++17 -arch=$(ARCH) -Icommon -Igpu
+
 HEADERS = $(wildcard common/*.h)
 
-.PHONY: cpu test clean
+.PHONY: cpu gpu all test clean
 
 cpu: bin/cpu_omp
+gpu: bin/gpu_attention
+all: cpu gpu
 
-bin:
-	mkdir -p bin
+bin build:
+	mkdir -p $@
 
 bin/cpu_omp: cpu/attention_omp.cpp $(HEADERS) | bin
 	$(CXX) $(CXXFLAGS) $< -o $@
+
+build/kernels.o: gpu/kernels.cu gpu/kernels.h | build
+	$(NVCC) $(NVCCFLAGS) -c $< -o $@
+
+build/main_gpu.o: gpu/main_gpu.cu gpu/kernels.h $(HEADERS) | build
+	$(NVCC) $(NVCCFLAGS) -c $< -o $@
+
+bin/gpu_attention: build/main_gpu.o build/kernels.o | bin
+	$(NVCC) $(NVCCFLAGS) $^ -o $@
 
 test: cpu
 	./bin/cpu_omp --demo

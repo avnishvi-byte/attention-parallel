@@ -12,12 +12,14 @@ struct Args {
     int check_rows = 64;
     uint64_t seed = 42;
     std::string csv;
+    std::string kernel = "naive";
     bool demo = false;
 };
 
 inline void usage_and_exit(const char* prog) {
     fprintf(stderr,
-            "usage: %s [--L N] [--d N] [--reps N] [--check-rows N] [--seed N] [--csv FILE] [--demo]\n",
+            "usage: %s [--L N] [--d N] [--reps N] [--check-rows N] [--seed N] [--csv FILE]\n"
+            "          [--kernel naive|tiled] [--demo]\n",
             prog);
     exit(1);
 }
@@ -39,6 +41,7 @@ inline Args parse_args(int argc, char** argv) {
         else if (flag == "--check-rows") a.check_rows = atoi(value());
         else if (flag == "--seed") a.seed = strtoull(value(), nullptr, 10);
         else if (flag == "--csv") a.csv = value();
+        else if (flag == "--kernel") a.kernel = value();
         else if (flag == "--demo") a.demo = true;
         else {
             fprintf(stderr, "unknown option %s\n", flag.c_str());
@@ -47,6 +50,10 @@ inline Args parse_args(int argc, char** argv) {
     }
     if (a.L <= 0 || a.d <= 0 || a.reps <= 0 || a.check_rows <= 0) {
         fprintf(stderr, "L, d, reps and check-rows must be positive\n");
+        exit(1);
+    }
+    if (a.kernel != "naive" && a.kernel != "tiled") {
+        fprintf(stderr, "--kernel must be naive or tiled\n");
         exit(1);
     }
     return a;
