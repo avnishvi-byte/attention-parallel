@@ -8,11 +8,9 @@
 #include "csv.h"
 #include "data.h"
 #include "demo.h"
+#include "io.h"
 #include "kernels.h"
 #include "timer.h"
-
-using AttentionFn = void (*)(const float*, const float*, const float*, float*, float*, int, int,
-                             int, float);
 
 static float elapsed_ms(cudaEvent_t start, cudaEvent_t stop) {
     float ms = 0.0f;
@@ -20,7 +18,7 @@ static float elapsed_ms(cudaEvent_t start, cudaEvent_t stop) {
     return ms;
 }
 
-static int run_demo() {
+static int run_demo(bool causal) {
     const size_t x_bytes = DEMO_L * DEMO_D * sizeof(float);
     const size_t s_bytes = DEMO_L * DEMO_L * sizeof(float);
     float *dX, *dS, *dO;
@@ -29,7 +27,7 @@ static int run_demo() {
     CUDA_CHECK(cudaMalloc(&dO, x_bytes));
     CUDA_CHECK(cudaMemcpy(dX, DEMO_X, x_bytes, cudaMemcpyHostToDevice));
 
-    attention_naive(dX, dX, dX, dS, dO, DEMO_L, DEMO_L, DEMO_D, 1.0f);
+    attention_naive(dX, dX, dX, dS, dO, DEMO_L, DEMO_L, DEMO_D, 1.0f, causal);
 
     std::vector<float> P(DEMO_L * DEMO_L), O(DEMO_L * DEMO_D);
     CUDA_CHECK(cudaMemcpy(P.data(), dS, s_bytes, cudaMemcpyDeviceToHost));
@@ -43,22 +41,33 @@ static int run_demo() {
 int main(int argc, char** argv) {
     const Args args = parse_args(argc, argv);
     const bool tiled = args.kernel == "tiled";
-    if (args.demo) {
-        if (tiled) {
-            fprintf(stderr, "--demo is only available with --kernel naive\n");
+    if (tiled && (args.demo || args.causal || !args.load.empty() || !args.dump_probs.empty())) {
+        fprintf(stderr, "--demo, --causal, --load and --dump-probs need --kernel naive\n");
+        return 1;
+    }
+    if (args.demo) return run_demo(args.causal);
+
+    int L = args.L, d = args.d;
+    std::vector<float> Q, K, V;
+    if (!args.load.empty()) {
+        if (!load_qkv(args.load, L, d, Q, K, V)) {
+            fprintf(stderr, "could not read Q, K, V from %s\n", args.load.c_str());
             return 1;
         }
-        return run_demo();
+        printf("Loaded %s: L=%d d=%d\n", args.load.c_str(), L, d);
+    } else {
+        const size_t n = static_cast<size_t>(L) * d;
+        Q.resize(n);
+        K.resize(n);
+        V.resize(n);
+        fill_rows(Q.data(), MAT_Q, 0, L, d, args.seed);
+        fill_rows(K.data(), MAT_K, 0, L, d, args.seed);
+        fill_rows(V.data(), MAT_V, 0, L, d, args.seed);
     }
-
-    const int L = args.L, d = args.d;
     const size_t n = static_cast<size_t>(L) * d;
     const size_t qkv_bytes = n * sizeof(float);
     const size_t s_bytes = static_cast<size_t>(L) * L * sizeof(float);
-    std::vector<float> Q(n), K(n), V(n), O(n);
-    fill_rows(Q.data(), MAT_Q, 0, L, d, args.seed);
-    fill_rows(K.data(), MAT_K, 0, L, d, args.seed);
-    fill_rows(V.data(), MAT_V, 0, L, d, args.seed);
+    std::vector<float> O(n);
     const float scale = 1.0f / std::sqrt(static_cast<float>(d));
 
     cudaDeviceProp prop;
@@ -84,14 +93,19 @@ int main(int argc, char** argv) {
     CUDA_CHECK(cudaEventSynchronize(stop));
     const double h2d_ms = elapsed_ms(start, stop);
 
-    const AttentionFn attention = tiled ? attention_tiled : attention_naive;
-    for (int w = 0; w < 2; ++w) attention(dQ, dK, dV, dS, dO, L, L, d, scale);
+    auto attention = [&]() {
+        if (tiled)
+            attention_tiled(dQ, dK, dV, dS, dO, L, L, d, scale);
+        else
+            attention_naive(dQ, dK, dV, dS, dO, L, L, d, scale, args.causal);
+    };
+    for (int w = 0; w < 2; ++w) attention();
     CUDA_CHECK(cudaDeviceSynchronize());
 
     std::vector<double> times;
     for (int r = 0; r < args.reps; ++r) {
         CUDA_CHECK(cudaEventRecord(start));
-        attention(dQ, dK, dV, dS, dO, L, L, d, scale);
+        attention();
         CUDA_CHECK(cudaEventRecord(stop));
         CUDA_CHECK(cudaEventSynchronize(stop));
         times.push_back(elapsed_ms(start, stop));
@@ -99,8 +113,19 @@ int main(int argc, char** argv) {
     const double ms = median(times);
 
     CUDA_CHECK(cudaMemcpy(O.data(), dO, qkv_bytes, cudaMemcpyDeviceToHost));
+    if (!args.dump_probs.empty()) {
+        std::vector<float> P(static_cast<size_t>(L) * L);
+        CUDA_CHECK(cudaMemcpy(P.data(), dS, s_bytes, cudaMemcpyDeviceToHost));
+        if (!save_matrix(args.dump_probs, P.data(), L, L)) {
+            fprintf(stderr, "could not write %s\n", args.dump_probs.c_str());
+            return 1;
+        }
+        printf("Wrote attention probabilities to %s\n", args.dump_probs.c_str());
+    }
+
     const std::vector<int> rows = pick_check_rows(L, args.check_rows, args.seed);
-    const float err = check_output(Q.data(), K.data(), V.data(), O.data(), L, d, scale, rows);
+    const float err =
+        check_output(Q.data(), K.data(), V.data(), O.data(), L, d, scale, rows, args.causal);
 
     ResultRow row;
     row.version = tiled ? "gpu_tiled" : "gpu_naive";

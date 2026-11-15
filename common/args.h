@@ -13,13 +13,16 @@ struct Args {
     uint64_t seed = 42;
     std::string csv;
     std::string kernel = "naive";
+    std::string load;
+    std::string dump_probs;
     bool demo = false;
+    bool causal = false;
 };
 
 inline void usage_and_exit(const char* prog) {
     fprintf(stderr,
             "usage: %s [--L N] [--d N] [--reps N] [--check-rows N] [--seed N] [--csv FILE]\n"
-            "          [--kernel naive|tiled] [--demo]\n",
+            "          [--kernel naive|tiled] [--demo] [--causal] [--load FILE] [--dump-probs FILE]\n",
             prog);
     exit(1);
 }
@@ -43,6 +46,9 @@ inline Args parse_args(int argc, char** argv) {
         else if (flag == "--csv") a.csv = value();
         else if (flag == "--kernel") a.kernel = value();
         else if (flag == "--demo") a.demo = true;
+        else if (flag == "--causal") a.causal = true;
+        else if (flag == "--load") a.load = value();
+        else if (flag == "--dump-probs") a.dump_probs = value();
         else {
             fprintf(stderr, "unknown option %s\n", flag.c_str());
             usage_and_exit(argv[0]);

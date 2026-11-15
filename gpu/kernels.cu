@@ -2,12 +2,16 @@
 
 #include "kernels.h"
 
-// One thread per (i, j): S[i][j] = dot(Q[i], K[j]) * scale.
+// One thread per (i, j): S[i][j] = dot(Q[i], K[j]) * scale, or -inf when causal masks j > i.
 __global__ void scores_naive(const float* Q, const float* K, float* S, int num_q, int L, int d,
-                             float scale) {
+                             float scale, bool causal) {
     const int i = blockIdx.y * blockDim.y + threadIdx.y;
     const int j = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= num_q || j >= L) return;
+    if (causal && j > i) {
+        S[(size_t)i * L + j] = -INFINITY;
+        return;
+    }
 
     float dot = 0.0f;
     for (int k = 0; k < d; ++k) dot += Q[(size_t)i * d + k] * K[(size_t)j * d + k];
@@ -104,9 +108,10 @@ __global__ void output_tiled(const float* P, const float* V, float* O, int num_q
 static int blocks_for(int n) { return (n + TILE - 1) / TILE; }
 
 void attention_naive(const float* Q, const float* K, const float* V, float* S, float* O,
-                     int num_q, int L, int d, float scale) {
+                     int num_q, int L, int d, float scale, bool causal) {
     const dim3 block(TILE, TILE);
-    scores_naive<<<dim3(blocks_for(L), blocks_for(num_q)), block>>>(Q, K, S, num_q, L, d, scale);
+    scores_naive<<<dim3(blocks_for(L), blocks_for(num_q)), block>>>(Q, K, S, num_q, L, d, scale,
+                                                                     causal);
     CUDA_CHECK(cudaGetLastError());
     softmax_rows<<<num_q, SOFTMAX_THREADS>>>(S, L);
     CUDA_CHECK(cudaGetLastError());

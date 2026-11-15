@@ -43,3 +43,10 @@ for L in 1024 2048 4096 8192; do
         ./bin/gpu_attention --kernel "$KERNEL" --L "$L" --d "$D" --reps "$REPS" --csv "$CSV"
     done
 done
+
+# GPT-2 heads saved by `python analysis/gpt2_heatmap.py extract` (skipped if not copied over yet).
+if ls results/gpt2/*.qkv.bin >/dev/null 2>&1; then
+    for QKV in results/gpt2/*.qkv.bin; do
+        ./bin/gpu_attention --load "$QKV" --causal --reps 1 --dump-probs "${QKV%.qkv.bin}.kernel.bin"
+    done
+fi

@@ -50,12 +50,15 @@ inline std::vector<int> pick_check_rows(int L, int n, uint64_t seed) {
 }
 
 // Max |O - reference| over the given rows. Q and O hold local rows; K and V hold all L keys.
+// With causal, row r only sees keys 0..r (used only where local rows are the global rows).
 inline float check_output(const float* Q, const float* K, const float* V, const float* O,
-                          int L, int d, float scale, const std::vector<int>& rows) {
+                          int L, int d, float scale, const std::vector<int>& rows,
+                          bool causal = false) {
     std::vector<float> ref(d);
     float max_err = 0.0f;
     for (int r : rows) {
-        reference_row(Q + static_cast<size_t>(r) * d, K, V, L, d, scale, ref.data());
+        const int num_keys = causal ? r + 1 : L;
+        reference_row(Q + static_cast<size_t>(r) * d, K, V, num_keys, d, scale, ref.data());
         for (int k = 0; k < d; ++k)
             max_err = std::max(max_err, std::fabs(O[static_cast<size_t>(r) * d + k] - ref[k]));
     }

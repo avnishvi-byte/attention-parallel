@@ -35,6 +35,12 @@ int main(int argc, char** argv) {
 
     const Args args = parse_args(argc, argv);
     const int L = args.L, d = args.d;
+    if (args.demo || args.causal || !args.load.empty() || !args.dump_probs.empty()) {
+        if (rank == 0)
+            fprintf(stderr, "--demo, --causal, --load and --dump-probs are not available in mpi_gpu\n");
+        MPI_Finalize();
+        return 1;
+    }
     if (L % P != 0 || L % TILE != 0) {
         if (rank == 0)
             fprintf(stderr, "error: L=%d must be divisible by the number of ranks (%d) and by TILE (%d)\n",

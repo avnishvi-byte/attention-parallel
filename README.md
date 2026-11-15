@@ -43,6 +43,7 @@ The softmax FLOPs (about 5 L^2) are ignored, so the GFLOP/s numbers are slight u
 ```
 common/     data.h (deterministic input generator), check.h (CPU reference and comparison),
             timer.h (median, GFLOP/s), csv.h (result line), args.h (command line), demo.h (4-word example)
+            io.h (binary files for the GPT-2 step)
 cpu/        attention_omp.cpp        cpu_omp: OpenMP, one query row per loop iteration
 gpu/        kernels.h, kernels.cu    naive and tiled CUDA kernels
             main_gpu.cu              gpu_naive and gpu_tiled driver (bin/gpu_attention --kernel ...)
@@ -194,7 +195,50 @@ story: the interconnect, not the GPU, sets the limit. K and V are gathered throu
 
 ## GPT-2 attention visualization
 
-Covered in Phase 5 (`analysis/gpt2_heatmap.py`).
+This follows the suggested final project idea of visualizing how deep neural networks work. We take the
+real queries, keys and values of GPT-2 (small, 12 layers, 12 heads, d = 64) for the sentence
+"The cat sat on the mat because it was tired", run them through **our own naive CUDA kernel**, and draw
+the attention probabilities as heatmaps. GPT-2 is causal (a word can only look at earlier words), so
+cpu_omp and gpu_naive have a `--causal` flag that masks every key j > i.
+
+**Step 1: extract (needs internet).** Downloading GPT-2 needs internet. If CARC compute nodes have no
+internet, run this on your laptop or in Google Colab:
+
+```bash
+pip install torch transformers numpy
+python analysis/gpt2_heatmap.py extract
+```
+
+This hooks the `c_attn` layer of GPT-2 (which produces Q, K and V for all heads), and for layers 0, 5, 11
+and heads 0, 5, 11 (change with `--layers` and `--heads`) writes to `results/gpt2/`:
+
+* `LxxHyy.qkv.bin`: input for the kernel (int32 L, int32 d, then Q, K, V as float32 L x d),
+* `LxxHyy.torch.bin`: PyTorch's own attention probabilities for that head (int32 L, int32 L, float32 L x L),
+* `meta.json`: the sentence, its tokens, the layers and heads.
+
+**Step 2: run our kernel on Discovery.** Copy the folder over, then submit the GPU job. When
+`results/gpt2/*.qkv.bin` exists, `job_gpu.slurm` also runs, for every head:
+
+```bash
+scp -r results/gpt2 <netid>@discovery.usc.edu:~/attention-parallel/results/
+./bin/gpu_attention --load results/gpt2/L05H00.qkv.bin --causal --dump-probs results/gpt2/L05H00.kernel.bin
+```
+
+`--load` reads Q, K and V from the file instead of generating them, and `--dump-probs` writes the L x L
+probability matrix that the softmax kernel left in GPU memory. The run is still checked against the CPU
+reference (with the causal mask), so it prints PASS or FAIL as usual.
+
+**Step 3: plot** (numpy and matplotlib only, anywhere):
+
+```bash
+python3 analysis/gpt2_heatmap.py plot
+```
+
+* **`results/gpt2_attention.png`**: a grid of heatmaps (rows: layers, columns: heads). Each row of a
+  heatmap is a query word and shows how much it attends to every earlier word. The upper triangle is
+  empty because of the causal mask. Each title shows the max difference from PyTorch for that head.
+* **`results/gpt2_compare.png`**: one head side by side: our kernel, PyTorch, and the absolute
+  difference. The max difference is also printed for every head; it should be around 1e-7 (FP32 rounding).
 
 ## Limitations and future work
 
