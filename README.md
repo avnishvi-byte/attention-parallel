@@ -209,8 +209,8 @@ pip install torch transformers numpy
 python analysis/gpt2_heatmap.py extract
 ```
 
-This hooks the `c_attn` layer of GPT-2 (which produces Q, K and V for all heads), and for layers 0, 5, 11
-and heads 0, 5, 11 (change with `--layers` and `--heads`) writes to `results/gpt2/`:
+This hooks the `c_attn` layer of GPT-2 (which produces Q, K and V for all heads), and for layers 0, 4, 11
+and heads 0, 3, 5 (change with `--layers` and `--heads`) writes to `results/gpt2/`:
 
 * `LxxHyy.qkv.bin`: input for the kernel (int32 L, int32 d, then Q, K, V as float32 L x d),
 * `LxxHyy.torch.bin`: PyTorch's own attention probabilities for that head (int32 L, int32 L, float32 L x L),
@@ -221,7 +221,7 @@ and heads 0, 5, 11 (change with `--layers` and `--heads`) writes to `results/gpt
 
 ```bash
 scp -r results/gpt2 <netid>@discovery.usc.edu:~/attention-parallel/results/
-./bin/gpu_attention --load results/gpt2/L05H00.qkv.bin --causal --dump-probs results/gpt2/L05H00.kernel.bin
+./bin/gpu_attention --load results/gpt2/L04H03.qkv.bin --causal --dump-probs results/gpt2/L04H03.kernel.bin
 ```
 
 `--load` reads Q, K and V from the file instead of generating them, and `--dump-probs` writes the L x L
@@ -239,6 +239,12 @@ python3 analysis/gpt2_heatmap.py plot
   empty because of the causal mask. Each title shows the max difference from PyTorch for that head.
 * **`results/gpt2_compare.png`**: one head side by side: our kernel, PyTorch, and the absolute
   difference. The max difference is also printed for every head; it should be around 1e-7 (FP32 rounding).
+  The default head is layer 4, head 3 (change with `plot --compare LAYER HEAD`): in that head "it" puts
+  84% of its attention on "cat", so GPT-2 has worked out who was tired.
+
+What to look for in the grid: layer 0 head 5 is almost a diagonal (each word looks at itself), many
+deeper heads put most of their attention on the first token "The" (a known GPT-2 habit, often called an
+attention sink), and layer 4 head 3 links "it" to "cat".
 
 ## Limitations and future work
 

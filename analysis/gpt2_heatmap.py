@@ -6,8 +6,8 @@ Step 1, extract (needs internet, PyTorch and transformers; run on a laptop or Co
     and one LxxHyy.torch.bin per head (PyTorch's own attention probabilities).
 
 Step 2, kernel (on a GPU node; job_gpu.slurm does this when results/gpt2 exists):
-    ./bin/gpu_attention --load results/gpt2/L05H01.qkv.bin --causal \
-        --dump-probs results/gpt2/L05H01.kernel.bin
+    ./bin/gpu_attention --load results/gpt2/L04H03.qkv.bin --causal \
+        --dump-probs results/gpt2/L04H03.kernel.bin
 
 Step 3, plot (numpy and matplotlib only):
     python analysis/gpt2_heatmap.py plot
@@ -142,7 +142,8 @@ def plot(args):
     plt.close(fig)
     print(f"Worst difference over all heads: {worst:.2e}")
 
-    layer, head = layers[0], heads[0]
+    layer, head = args.compare if (args.compare[0] in layers and args.compare[1] in heads) \
+        else (layers[0], heads[0])
     name = head_name(layer, head)
     kernel = read_matrix(src / f"{name}.kernel.bin")
     torch_probs = read_matrix(src / f"{name}.torch.bin")
@@ -169,13 +170,16 @@ def main():
     p_extract = sub.add_parser("extract", help="save GPT-2 Q, K, V and PyTorch probabilities")
     p_extract.add_argument("--dir", default="results/gpt2")
     p_extract.add_argument("--sentence", default=SENTENCE)
-    p_extract.add_argument("--layers", type=int, nargs="+", default=[0, 5, 11])
-    p_extract.add_argument("--heads", type=int, nargs="+", default=[0, 5, 11])
+    p_extract.add_argument("--layers", type=int, nargs="+", default=[0, 4, 11])
+    p_extract.add_argument("--heads", type=int, nargs="+", default=[0, 3, 5])
     p_extract.set_defaults(func=extract)
 
     p_plot = sub.add_parser("plot", help="draw heatmaps from the kernel output")
     p_plot.add_argument("--dir", default="results/gpt2")
     p_plot.add_argument("--out", default="results")
+    # Layer 4, head 3 sends most of the attention of "it" to "cat".
+    p_plot.add_argument("--compare", type=int, nargs=2, default=[4, 3], metavar=("LAYER", "HEAD"),
+                        help="head shown side by side with PyTorch")
     p_plot.set_defaults(func=plot)
 
     args = parser.parse_args()
