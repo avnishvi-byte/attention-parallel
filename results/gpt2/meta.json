@@ -1,0 +1,25 @@
+{
+  "sentence": "The cat sat on the mat because it was tired",
+  "tokens": [
+    "The",
+    " cat",
+    " sat",
+    " on",
+    " the",
+    " mat",
+    " because",
+    " it",
+    " was",
+    " tired"
+  ],
+  "layers": [
+    0,
+    4,
+    11
+  ],
+  "heads": [
+    0,
+    3,
+    5
+  ]
+}
