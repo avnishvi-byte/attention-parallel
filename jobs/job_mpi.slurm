@@ -4,19 +4,20 @@
 #SBATCH --partition=gpu
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=2
-#SBATCH --gres=gpu:a100:2
+#SBATCH --gres=gpu:v100:2
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --time=00:14:00
 #SBATCH --output=results/job_mpi_%j.out
 
 # Discovery GPU nodes have at most 2 A100/A40/V100 GPUs, so 4 GPUs means 2 nodes x 2 GPUs.
+# V100 nodes are used because the A100 nodes were fully booked; the job detects sm_70 itself.
 # P=1 and P=2 run inside the first node; P=4 spans both nodes.
 # Slurm reads the #SBATCH lines above before any variable exists, so if you change the
 # account, partition or GPU type, edit them there too (or pass them to sbatch, which wins).
 ACCOUNT=anakano_429
 PARTITION=gpu
-GPU_TYPE=a100
+GPU_TYPE=v100
 # Placeholder module names: confirm them on Discovery with `module avail` / `module spider openmpi`.
 MODULES="gcc cuda openmpi"
 CSV=results/results.csv
