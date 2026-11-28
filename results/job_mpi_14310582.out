@@ -1,0 +1,68 @@
+account=anakano_429 partition=gpu gpu=v100 nodes=d14-[09-10]
+d14-09.hpc.usc.edu
+Mon Nov 16 23:04:58 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.159.04             Driver Version: 580.159.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla V100-PCIE-32GB           On  |   00000000:3B:00.0 Off |                    0 |
+| N/A   22C    P0             24W /  250W |       0MiB /  32768MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  Tesla V100-PCIE-32GB           On  |   00000000:D8:00.0 Off |                    0 |
+| N/A   23C    P0             25W /  250W |       0MiB /  32768MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Architecture:        x86_64
+CPU op-mode(s):      32-bit, 64-bit
+Byte Order:          Little Endian
+CPU(s):              32
+On-line CPU(s) list: 0-31
+Thread(s) per core:  1
+Core(s) per socket:  16
+Socket(s):           2
+NUMA node(s):        2
+Vendor ID:           GenuineIntel
+CPU family:          6
+Model:               85
+Model name:          Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz
+Stepping:            4
+CPU MHz:             2100.000
+BogoMIPS:            4200.00
+Virtualization:      VT-x
+L1d cache:           32K
+L1i cache:           32K
+L2 cache:            1024K
+L3 cache:            22528K
+NUMA node0 CPU(s):   0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30
+NUMA node1 CPU(s):   1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31
+Flags:               fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid dca sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb cat_l3 cdp_l3 invpcid_single pti intel_ppin ssbd mba ibrs ibpb stibp tpr_shadow vnmi flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm cqm mpx rdt_a avx512f avx512dq rdseed adx smap clflushopt clwb intel_pt avx512cd avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local dtherm ida arat pln pts pku ospke md_clear flush_l1d
+Building for sm_70
+mkdir -p build
+mpicxx -O3 -std=c++17 -Wall -Icommon -Igpu -I/apps/spack/2406/apps/linux-rocky8-x86_64_v3/gcc-13.3.0/cuda-12.6.3-4yhbknw/include -c mpi/main_mpi.cpp -o build/main_mpi.o
+nvcc -O3 -std=c++17 -arch=sm_70 -Icommon -Igpu -c gpu/kernels.cu -o build/kernels.o
+mkdir -p bin
+mpicxx build/main_mpi.o build/kernels.o -o bin/mpi_gpu -L/apps/spack/2406/apps/linux-rocky8-x86_64_v3/gcc-13.3.0/cuda-12.6.3-4yhbknw/lib64 -lcudart
+Ranks: 1, device on rank 0: Tesla V100-PCIE-32GB
+mpi_gpu L=4096 d=64 workers=1 time=2.125 ms (comm 0.155, compute 1.970, h2d 0.869) 2021.42 GFLOP/s max_abs_err=5.960e-08 PASS
+Ranks: 2, device on rank 0: Tesla V100-PCIE-32GB
+mpi_gpu L=4096 d=64 workers=2 time=1.139 ms (comm 0.160, compute 0.978, h2d 0.727) 3772.38 GFLOP/s max_abs_err=7.264e-08 PASS
+Ranks: 4, device on rank 0: Tesla V100-PCIE-32GB
+mpi_gpu L=4096 d=64 workers=4 time=1.289 ms (comm 0.739, compute 0.549, h2d 0.671) 3332.67 GFLOP/s max_abs_err=8.568e-08 PASS
+Ranks: 1, device on rank 0: Tesla V100-PCIE-32GB
+mpi_gpu L=8192 d=64 workers=1 time=8.472 ms (comm 0.418, compute 8.054, h2d 1.482) 2027.91 GFLOP/s max_abs_err=1.043e-07 PASS
+Ranks: 2, device on rank 0: Tesla V100-PCIE-32GB
+mpi_gpu L=8192 d=64 workers=2 time=4.445 ms (comm 0.348, compute 4.098, h2d 1.281) 3864.97 GFLOP/s max_abs_err=8.382e-08 PASS
+Ranks: 4, device on rank 0: Tesla V100-PCIE-32GB
+mpi_gpu L=8192 d=64 workers=4 time=3.550 ms (comm 1.539, compute 2.011, h2d 1.176) 4839.02 GFLOP/s max_abs_err=8.009e-08 PASS
