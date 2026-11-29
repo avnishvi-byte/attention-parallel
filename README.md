@@ -156,7 +156,8 @@ python3 analysis/plot.py
 * `job_gpu.slurm` runs the demo, then gpu_naive and gpu_tiled for L = 1024, 2048, 4096, 8192 (d = 64).
 * `job_mpi.slurm` runs mpi_gpu with 1, 2 and 4 GPUs for L = 4096 and 8192. Discovery GPU nodes have at
   most 2 A100, A40 or V100 GPUs, so the job asks for 2 nodes with 2 GPUs each: P = 1 and P = 2 run
-  inside one node and P = 4 spans both nodes.
+  inside one node and P = 4 spans both nodes. It requests V100 nodes, because no two A100 nodes were free
+  at the same time.
 * The GPU jobs read the compute capability of the GPU they land on and rebuild for it, so the `ARCH`
   default in the Makefile only matters for manual builds. Find it with
   `nvidia-smi --query-gpu=name,compute_cap --format=csv`.
@@ -192,6 +193,68 @@ story: the interconnect, not the GPU, sets the limit. K and V are gathered throu
 `comm_ms` measures MPI over host memory or the network; only `h2d_ms` covers PCIe.
 
 `plot.py` also prints a summary table of the latest run of every configuration.
+
+## Results on CARC Discovery
+
+All 22 benchmark runs passed the correctness check (max error 6e-8 to 1.5e-7, tolerance 1e-4). The raw
+numbers are in `results/results.csv` and the job logs in `results/job_*.out`.
+
+| Part | Hardware |
+|---|---|
+| cpu_omp | AMD EPYC 7513, 16 cores |
+| gpu_naive, gpu_tiled, GPT-2 heads | 1 x NVIDIA A100-PCIE-40GB |
+| mpi_gpu | 4 x NVIDIA V100-PCIE-32GB, 2 nodes x 2 GPUs |
+
+### OpenMP scaling (L = 2048)
+
+![OpenMP scaling](results/omp_scaling.png)
+
+| Threads | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| Time (ms) | 173.4 | 86.4 | 43.7 | 23.7 | 12.2 |
+| Speedup | 1.0 | 2.0 | 4.0 | 7.3 | 14.3 |
+
+16 threads reach 14.3x, a parallel efficiency of 89%.
+
+### CPU vs GPU
+
+![CPU vs GPU](results/cpu_vs_gpu.png)
+
+| L | cpu_omp, 16 threads | gpu_naive | gpu_tiled | tiled vs naive | tiled vs CPU |
+|---|---|---|---|---|---|
+| 1024 | 2.91 ms | 0.445 ms | 0.127 ms | 3.5x | 23x |
+| 2048 | 12.17 ms | 1.429 ms | 0.344 ms | 4.2x | 35x |
+| 4096 | 46.25 ms | 5.724 ms | 1.446 ms | 4.0x | 32x |
+| 8192 | 184.89 ms | 25.416 ms | 4.684 ms | 5.4x | 39x |
+
+Throughput: about 93 GFLOP/s for the CPU, about 750 GFLOP/s for gpu_naive and up to 3.7 TFLOP/s for
+gpu_tiled. Both GPU kernels do the same arithmetic; the tiled kernel is faster only because it reuses
+data from shared memory instead of reading global memory again.
+
+### Multi-GPU scaling (V100)
+
+![MPI scaling](results/mpi_scaling.png)
+
+| L | GPUs | Total (ms) | Compute (ms) | Comm (ms) | Speedup |
+|---|---|---|---|---|---|
+| 4096 | 1 | 2.125 | 1.970 | 0.155 | 1.00 |
+| 4096 | 2 (1 node) | 1.139 | 0.978 | 0.160 | 1.87 |
+| 4096 | 4 (2 nodes) | 1.289 | 0.549 | 0.739 | 1.65 |
+| 8192 | 1 | 8.472 | 8.054 | 0.418 | 1.00 |
+| 8192 | 2 (1 node) | 4.445 | 4.098 | 0.348 | 1.91 |
+| 8192 | 4 (2 nodes) | 3.550 | 2.011 | 1.539 | 2.39 |
+
+Compute splits almost perfectly over the GPUs, but the Allgather of K and V gets about 4x more expensive
+once it crosses the network between nodes. At L = 4096, four GPUs are slower than two.
+
+The performance model, calibrated on the P = 2 runs (alpha = 0, BW = 6.13 GB/s), predicted the P = 4
+time 41.9% too low at L = 4096 and 28.8% too low at L = 8192. It was calibrated inside one node, so it
+does not know that the network between nodes is slower: a model of multi-node attention has to use
+separate intra-node and inter-node bandwidths.
+
+### Cost
+
+The three jobs ran for 11 s, 13 s and 12 s, about 16 service units of the course allocation.
 
 ## GPT-2 attention visualization
 
@@ -238,7 +301,8 @@ python3 analysis/gpt2_heatmap.py plot
   heatmap is a query word and shows how much it attends to every earlier word. The upper triangle is
   empty because of the causal mask. Each title shows the max difference from PyTorch for that head.
 * **`results/gpt2_compare.png`**: one head side by side: our kernel, PyTorch, and the absolute
-  difference. The max difference is also printed for every head; it should be around 1e-7 (FP32 rounding).
+  difference. The max difference is also printed for every head; on the A100 run it was at most 3.0e-7
+  over all 9 heads (FP32 rounding).
   The default head is layer 4, head 3 (change with `plot --compare LAYER HEAD`): in that head "it" puts
   84% of its attention on "cat", so GPT-2 has worked out who was tired.
 
