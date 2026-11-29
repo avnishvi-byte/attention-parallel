@@ -9,6 +9,9 @@ nodes have at most 2 GPUs each. So P = 1 and P = 2 run inside the first node, an
 This also makes the model test more interesting: the model is calibrated at P = 2 (inside one node) and has
 to predict P = 4 (across the network).
 
+**Why V100:** the job first asked for A100 nodes, but no two A100 nodes were free at the same time, so it was
+switched to V100 nodes (several were idle). The job detects the GPU type itself and builds for `sm_70`.
+
 **Submit from the project folder:** `sbatch jobs/job_mpi.slurm`.
 
 ## The code, chunk by chunk
@@ -64,10 +67,10 @@ Run the script with bash.
 ### Chunk 7 (line 7)
 
 ```bash
-#SBATCH --gres=gpu:a100:2
+#SBATCH --gres=gpu:v100:2
 ```
 
-`--gres=gpu:a100:2`: 2 A100 GPUs **per node** (gres is counted per node), so 4 GPUs in total.
+`--gres=gpu:v100:2`: 2 V100 GPUs **per node** (gres is counted per node), so 4 GPUs in total.
 
 ### Chunk 8 (line 8)
 
@@ -102,29 +105,30 @@ Run the script with bash.
 
 `--output=results/job_mpi_%j.out`: the log file, `%j` is the job number. Line 12 is blank.
 
-### Chunk 12 (lines 13 to 14)
+### Chunk 12 (lines 13 to 15)
 
 ```bash
 # Discovery GPU nodes have at most 2 A100/A40/V100 GPUs, so 4 GPUs means 2 nodes x 2 GPUs.
+# V100 nodes are used because the A100 nodes were fully booked; the job detects sm_70 itself.
 # P=1 and P=2 run inside the first node; P=4 spans both nodes.
 ```
 
-The comment records why the job uses 2 nodes x 2 GPUs and where each run happens.
+The comment records why the job uses 2 nodes x 2 GPUs, why it uses V100s, and where each run happens.
 
-### Chunk 13 (lines 15 to 19)
+### Chunk 13 (lines 16 to 20)
 
 ```bash
 # Slurm reads the #SBATCH lines above before any variable exists, so if you change the
 # account, partition or GPU type, edit them there too (or pass them to sbatch, which wins).
 ACCOUNT=anakano_429
 PARTITION=gpu
-GPU_TYPE=a100
+GPU_TYPE=v100
 ```
 
 The same readable copies of the Slurm settings as in the other jobs. `#SBATCH` lines cannot use variables,
 so keep both places in sync when changing them.
 
-### Chunk 14 (lines 20 to 21)
+### Chunk 14 (lines 21 to 22)
 
 ```bash
 # Placeholder module names: confirm them on Discovery with `module avail` / `module spider openmpi`.
@@ -135,7 +139,7 @@ MODULES="gcc cuda openmpi"
 `mpirun`). Placeholders: confirm with `module avail` or `module spider openmpi` on Discovery. The CUDA and
 MPI modules must be compatible with the same gcc.
 
-### Chunk 15 (lines 22 to 25)
+### Chunk 15 (lines 23 to 26)
 
 ```bash
 CSV=results/results.csv
@@ -144,9 +148,9 @@ REPS=10
 
 ```
 
-Results file, head dimension, repetitions. Line 25 is blank.
+Results file, head dimension, repetitions. Line 26 is blank.
 
-### Chunk 16 (lines 26 to 30)
+### Chunk 16 (lines 27 to 31)
 
 ```bash
 cd "$SLURM_SUBMIT_DIR"
@@ -156,10 +160,10 @@ module load $MODULES
 
 ```
 
-Go to the project folder, make sure `results/` exists, clean module environment, load the modules. Line 30
+Go to the project folder, make sure `results/` exists, clean module environment, load the modules. Line 31
 is blank.
 
-### Chunk 17 (lines 31 to 35)
+### Chunk 17 (lines 32 to 36)
 
 ```bash
 echo "account=$ACCOUNT partition=$PARTITION gpu=$GPU_TYPE nodes=$SLURM_JOB_NODELIST"
@@ -170,9 +174,9 @@ lscpu
 ```
 
 Log the run conditions. `$SLURM_JOB_NODELIST` lists the two nodes Slurm assigned. `hostname`, `nvidia-smi`
-and `lscpu` run on the first node only (the batch script itself runs there). Line 35 is blank.
+and `lscpu` run on the first node only (the batch script itself runs there). Line 36 is blank.
 
-### Chunk 18 (lines 36 to 40)
+### Chunk 18 (lines 37 to 41)
 
 ```bash
 CAP=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -n 1 | tr -d '.')
@@ -183,9 +187,9 @@ make -B mpi ARCH="$ARCH" || exit 1
 ```
 
 Detect the GPU architecture, as in `job_gpu.slurm`, and build the MPI program (`make -B mpi` also builds
-`kernels.o` with `nvcc`). Stop if the build fails. Line 40 is blank.
+`kernels.o` with `nvcc`). Stop if the build fails. Line 41 is blank.
 
-### Chunk 19 (lines 41 to 42)
+### Chunk 19 (lines 42 to 43)
 
 ```bash
 # --map-by ppr:2:node puts 2 ranks on each node. If mpirun does not work on Discovery,
@@ -195,7 +199,7 @@ Detect the GPU architecture, as in `job_gpu.slurm`, and build the MPI program (`
 The comment explains the launch option and gives a fallback. If `mpirun` does not work with Discovery's MPI
 setup, Slurm's own launcher `srun` can start the ranks instead.
 
-### Chunk 20 (lines 43 to 44)
+### Chunk 20 (lines 44 to 45)
 
 ```bash
 for L in 4096 8192; do
@@ -205,7 +209,7 @@ for L in 4096 8192; do
 For each L: first the 1 GPU run. `mpirun -np 1` starts a single rank on the first node. Its time is the
 baseline for the speedup and the `T_compute(1 GPU)` of the model.
 
-### Chunk 21 (line 45)
+### Chunk 21 (line 46)
 
 ```bash
     mpirun -np 2 --map-by ppr:2:node ./bin/mpi_gpu --L "$L" --d "$D" --reps "$REPS" --csv "$CSV"
@@ -214,7 +218,7 @@ baseline for the speedup and the `T_compute(1 GPU)` of the model.
 2 GPUs: `--map-by ppr:2:node` means "2 processes per resource, where the resource is a node", so both ranks
 start on the first node and use its 2 GPUs.
 
-### Chunk 22 (lines 46 to 47)
+### Chunk 22 (lines 47 to 48)
 
 ```bash
     mpirun -np 4 --map-by ppr:2:node ./bin/mpi_gpu --L "$L" --d "$D" --reps "$REPS" --csv "$CSV"
@@ -222,7 +226,7 @@ done
 ```
 
 4 GPUs: with the same mapping, ranks 0 and 1 go to the first node and ranks 2 and 3 to the second. Each rank
-picks the GPU matching its local rank. Line 47 ends the loop.
+picks the GPU matching its local rank. Line 48 ends the loop.
 
 ## Questions the professor might ask
 
