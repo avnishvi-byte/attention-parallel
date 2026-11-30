@@ -10,7 +10,8 @@ presentation, fitting and testing the performance model, and printing a summary 
 | --- | --- |
 | `results/omp_scaling.png` | CPU time and speedup vs OpenMP threads at L = 2048 |
 | `results/cpu_vs_gpu.png` | time and GFLOP/s vs L for cpu_omp (16 threads), gpu_naive, gpu_tiled |
-| `results/mpi_scaling.png` | measured, ideal and predicted multi-GPU speedup, and where the time goes |
+| `results/mpi_scaling.png` | multi-GPU time per run, split into computation and communication, with the speedup |
+| `results/mpi_model.png` | the model's predicted 4-GPU time next to the measured time |
 
 ## The performance model in plain words
 
@@ -392,21 +393,130 @@ def predict_time(L, d, P, compute_1gpu, alpha, inv_bw):
 `predict_time` evaluates the model: no communication at P = 1, otherwise `alpha + bytes / BW`; plus the
 1 GPU compute time divided by P. Lines 135 and 136 are blank.
 
-### Chunk 30 (lines 137 to 142)
+### Chunk 30 (lines 137 to 140)
+
+```python
+def gpu_label(p):
+    return {1: "1 GPU", 2: "2 GPUs\n1 node", 4: "4 GPUs\n2 nodes"}.get(p, f"{p} GPUs")
+
+
+```
+
+`gpu_label` turns a GPU count into the label under its bar: 1 becomes "1 GPU", 2 becomes "2 GPUs, 1 node"
+and 4 becomes "4 GPUs, 2 nodes" (`
+` starts a second line). Lines 139 and 140 are blank.
+
+### Chunk 31 (lines 141 to 146)
 
 ```python
 def plot_mpi_scaling(df, out_dir):
     mpi = df[df.version == "mpi_gpu"].sort_values(["L", "workers"])
-    p2 = mpi[mpi.workers == 2]
-    if mpi.empty or p2.empty:
-        print("mpi_scaling.png skipped: need mpi_gpu runs including P=2")
+    groups = [(L, rows) for L, rows in mpi.groupby("L") if 1 in rows.workers.values]
+    if not groups:
+        print("mpi_scaling.png skipped: need mpi_gpu runs including P=1")
         return
 ```
 
-**Chart 3, `mpi_scaling.png`.** Select the mpi_gpu rows sorted by L and GPU count, and the P = 2 rows used
-for calibration. Without them the chart is skipped.
+**Chart 3, `mpi_scaling.png`.** Select the mpi_gpu rows sorted by L and GPU count, and group them by L.
+Only values of L that have a 1 GPU run are kept, because the speedup needs that baseline. Without any,
+the chart is skipped.
 
-### Chunk 31 (lines 143 to 145)
+### Chunk 32 (lines 147 to 149)
+
+```python
+
+    # One panel per L: a stacked bar per GPU count, computation (blue) under communication (orange).
+    fig, axes = plt.subplots(1, len(groups), figsize=(5 * len(groups), 4.2), squeeze=False)
+```
+
+After a blank line and a comment, one panel per L, side by side. `squeeze=False` keeps `axes` a 2D array
+even when there is only one panel, so the loop below works in both cases.
+
+### Chunk 33 (lines 150 to 152)
+
+```python
+    for ax, (L, rows) in zip(axes[0], groups):
+        t1 = rows[rows.workers == 1].time_ms.iloc[0]
+        x = np.arange(len(rows))
+```
+
+For each panel: `t1` is the 1 GPU time (the baseline), and `x` holds the bar positions 0, 1, 2.
+
+### Chunk 34 (lines 153 to 156)
+
+```python
+        ax.bar(x, rows.compute_ms, width=0.6, color=BLUE, edgecolor=SURFACE, linewidth=2,
+               label="computation")
+        ax.bar(x, rows.comm_ms, width=0.6, bottom=rows.compute_ms, color=ORANGE, edgecolor=SURFACE,
+               linewidth=2, label="communication")
+```
+
+Two bars on the same positions: computation (`compute_ms`, blue) at the bottom and communication
+(`comm_ms`, orange) on top of it (`bottom=` starts the second bar where the first ends). The thin edge in
+the background colour leaves a small gap between the two parts.
+
+### Chunk 35 (lines 157 to 160)
+
+```python
+        for xi, r in zip(x, rows.itertuples()):
+            gain = "baseline" if r.workers == 1 else f"{t1 / r.time_ms:.2f}x faster"
+            ax.text(xi, r.time_ms, f"{r.time_ms:.2f} ms\n{gain}", ha="center", va="bottom",
+                    fontsize=9, color=INK)
+```
+
+Above each bar, its total time and either "baseline" (1 GPU) or how many times faster it is than 1 GPU,
+for example "3.55 ms, 2.39x faster".
+
+### Chunk 36 (lines 161 to 165)
+
+```python
+        ax.set_xticks(x)
+        ax.set_xticklabels([gpu_label(p) for p in rows.workers])
+        ax.set(title=f"L = {L} words", ylabel="time per attention (ms)")
+        ax.set_ylim(0, rows.time_ms.max() * 1.3)
+        ax.grid(axis="x", visible=False)
+```
+
+Labels under the bars, the panel title ("L = 4096 words") and y label. The y axis goes 30% above the
+tallest bar so the labels fit, and vertical grid lines are turned off because they would cut the bars.
+
+### Chunk 37 (lines 166 to 171)
+
+```python
+    axes[0][0].legend(loc="upper right")
+    fig.suptitle("Multi-GPU attention: more GPUs shrink computation, but communication grows",
+                 fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_dir / "mpi_scaling.png")
+    plt.close(fig)
+```
+
+One legend (computation, communication) on the first panel, an overall title stating the finding, then
+lay out, save and close the figure.
+
+### Chunk 38 (lines 172 to 173)
+
+```python
+
+
+```
+
+Two blank lines.
+
+### Chunk 39 (lines 174 to 179)
+
+```python
+def plot_mpi_model(df, out_dir):
+    mpi = df[df.version == "mpi_gpu"].sort_values(["L", "workers"])
+    p2 = mpi[mpi.workers == 2]
+    if p2.empty:
+        print("mpi_model.png skipped: need mpi_gpu runs at P=2 to calibrate the model")
+        return
+```
+
+**Chart 4, `mpi_model.png`.** The P = 2 rows calibrate the model; without them the chart is skipped.
+
+### Chunk 40 (lines 180 to 182)
 
 ```python
     alpha, inv_bw = fit_comm_model(p2)
@@ -416,139 +526,104 @@ for calibration. Without them the chart is skipped.
 
 Fit the model and print `alpha` in milliseconds and the bandwidth in GB/s. `inv_bw` is in ms per byte, so
 1 / inv_bw is bytes per ms; multiplying by 1000 gives bytes per second and dividing by 10^9 gives GB/s,
-which together is 1 / (inv_bw * 10^6). Line 145 is blank.
+which together is 1 / (inv_bw * 10^6). Line 182 is blank.
 
-### Chunk 32 (lines 146 to 149)
-
-```python
-    fig, (ax_speed, ax_bars) = plt.subplots(1, 2, figsize=(11, 4.2))
-    all_P = sorted(mpi.workers.unique())
-    ax_speed.plot(all_P, all_P, "--", color=MUTED, linewidth=1.5, label="ideal")
-
-```
-
-Two panels: the speedup on the left (wider figure to fit the bar labels), and the ideal line (speedup = P).
-Line 149 is blank.
-
-### Chunk 33 (lines 150 to 155)
+### Chunk 41 (lines 183 to 188)
 
 ```python
-    bar_positions, bar_labels, bar_x = [], [], 0.0
-    for (L, rows), color in zip(mpi.groupby("L"), SERIES):
+    # Compare predicted and measured time for every run the model was not calibrated on (P > 2).
+    labels, measured, predicted = [], [], []
+    for L, rows in mpi.groupby("L"):
         base = rows[rows.workers == 1]
         if base.empty:
-            print(f"L={L}: no P=1 run, skipping")
             continue
 ```
 
-Bookkeeping for the bar chart (bar positions, their labels, the next x position). Then one loop over the L
-values, each with its own colour. The 1 GPU row is the baseline; without it this L is skipped.
+Three empty lists collect one entry per test run. For each L, the 1 GPU row gives `T_compute(1 GPU)`;
+an L without it is skipped.
 
-### Chunk 34 (lines 156 to 160)
+### Chunk 42 (lines 189 to 194)
 
 ```python
-        t1 = base.time_ms.iloc[0]
-        compute1 = base.compute_ms.iloc[0]
-        d = int(base.d.iloc[0])
-        P = rows.workers.to_numpy()
-        predicted = np.array([predict_time(L, d, p, compute1, alpha, inv_bw) for p in P])
+        compute1, d = base.compute_ms.iloc[0], int(base.d.iloc[0])
+        for r in rows[rows.workers > 2].itertuples():
+            pred = predict_time(L, d, r.workers, compute1, alpha, inv_bw)
+            err = 100.0 * (pred - r.time_ms) / r.time_ms
+            print(f"L={L} P={r.workers}: predicted {pred:.3f} ms, measured {r.time_ms:.3f} ms, "
+                  f"error {err:+.1f}%")
 ```
 
-`t1` is the 1 GPU total time and `compute1` its compute time (`T_compute(1 GPU)` in the model). `P` lists the
-GPU counts measured for this L, and `predicted` the model time for each of them.
+For every run with more than 2 GPUs (the runs the model was **not** calibrated on), predict its time and
+print the prediction, the measurement and the percent error (negative means the model is too optimistic).
 
-### Chunk 35 (lines 161 to 164)
-
-```python
-
-        ax_speed.plot(P, t1 / rows.time_ms, "o-", color=color, label=f"measured, L={L}")
-        ax_speed.plot(P, t1 / predicted, "s:", color=color, label=f"predicted, L={L}")
-
-```
-
-Plot the measured speedup (`t1 / measured time`, solid line with circles) and the predicted speedup
-(`t1 / predicted time`, dotted line with squares) in the same colour. Line 164 is blank.
-
-### Chunk 36 (lines 165 to 169)
+### Chunk 43 (lines 195 to 200)
 
 ```python
-        for p, measured, pred in zip(P, rows.time_ms, predicted):
-            if p > 2:
-                err = 100.0 * (pred - measured) / measured
-                print(f"L={L} P={p}: predicted {pred:.3f} ms, measured {measured:.3f} ms, error {err:+.1f}%")
+            labels.append(f"L = {L}\n{r.workers} GPUs, 2 nodes")
+            measured.append(r.time_ms)
+            predicted.append(pred)
+    if not labels:
+        return
 
 ```
 
-For every GPU count above 2 (the counts the model was not calibrated on), print the predicted time, the
-measured time, and the percent error (positive means the model is too pessimistic, negative too optimistic).
-Line 169 is blank.
+Remember the label, the measured and the predicted time for the chart. If there is nothing to show, stop.
+Line 200 is blank.
 
-### Chunk 37 (lines 170 to 175)
-
-```python
-        for r in rows.itertuples():
-            first = not bar_positions
-            ax_bars.bar(bar_x, r.compute_ms, color=BLUE, edgecolor=SURFACE, linewidth=2,
-                        label="compute_ms" if first else None)
-            ax_bars.bar(bar_x, r.comm_ms, bottom=r.compute_ms, color=ORANGE, edgecolor=SURFACE,
-                        linewidth=2, label="comm_ms" if first else None)
-```
-
-The stacked bars: for each run, a blue bar of `compute_ms` with an orange bar of `comm_ms` on top of it
-(`bottom=` starts the second bar where the first ends). The thin edge in the background colour leaves a
-small gap between the two parts. The labels are only added once, so the legend shows each colour once.
-
-### Chunk 38 (lines 176 to 180)
+### Chunk 44 (lines 201 to 205)
 
 ```python
-            bar_positions.append(bar_x)
-            bar_labels.append(f"P={r.workers}\nL={L}")
-            bar_x += 1
-        bar_x += 0.5
-
+    x = np.arange(len(labels))
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    ax.bar(x - 0.18, predicted, width=0.36, color=MUTED, edgecolor=SURFACE, label="predicted by model")
+    ax.bar(x + 0.18, measured, width=0.36, color=ORANGE, edgecolor=SURFACE, label="measured")
+    top = max(max(predicted), max(measured)) * 1.45
 ```
 
-Remember the bar's position and its label (for example "P=2" and "L=4096" on two lines), move one step
-right, and after each L leave an extra half step of space between the groups. Line 180 is blank.
+Bar positions, a figure, and two bars per run: predicted (grey, slightly left) and measured (orange,
+slightly right). `top` is the height of the y axis, 45% above the tallest bar to leave room for labels.
 
-### Chunk 39 (lines 181 to 184)
+### Chunk 45 (lines 206 to 210)
 
 ```python
-    ax_speed.set(title="Multi-GPU speedup", xlabel="GPUs (MPI ranks)", ylabel="speedup over 1 GPU")
-    power_of_two_axis(ax_speed, all_P)
-    ax_speed.legend(fontsize=8)
-
+    for xi, pred, meas in zip(x, predicted, measured):
+        ax.text(xi - 0.18, pred, f"{pred:.2f} ms", ha="center", va="bottom", fontsize=9)
+        ax.text(xi + 0.18, meas, f"{meas:.2f} ms", ha="center", va="bottom", fontsize=9)
+        ax.text(xi, max(pred, meas) + 0.12 * top, f"model {100.0 * (meas - pred) / meas:.0f}% too low",
+                ha="center", va="bottom", fontsize=9, fontweight="bold", color=INK)
 ```
 
-Titles, axis labels, the power of two axis and a small legend for the speedup panel. Line 184 is blank.
+The time on top of each bar, and above the pair how far off the model is, for example "model 29% too low".
+The gap above the bars is a fixed share of the axis height, so the labels never overlap.
 
-### Chunk 40 (lines 185 to 190)
+### Chunk 46 (lines 211 to 217)
 
 ```python
-    ax_bars.set_xticks(bar_positions)
-    ax_bars.set_xticklabels(bar_labels, fontsize=8)
-    ax_bars.set(title="Where the time goes", ylabel="time (ms)")
-    ax_bars.grid(axis="x", visible=False)
-    ax_bars.legend()
-
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set(title="Model calibrated inside one node misses the slower network",
+           ylabel="time per attention (ms)")
+    ax.set_ylim(0, top)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper left")
 ```
 
-Labels under the bars, the title and y label of the bar panel, no vertical grid lines (they would cut
-through the bars), and the legend. Line 190 is blank.
+Labels under the bars, the title stating the finding, the y label and range, no vertical grid lines, and
+the legend in the upper left.
 
-### Chunk 41 (lines 191 to 195)
+### Chunk 47 (lines 218 to 222)
 
 ```python
     fig.tight_layout()
-    fig.savefig(out_dir / "mpi_scaling.png")
+    fig.savefig(out_dir / "mpi_model.png")
     plt.close(fig)
 
 
 ```
 
-Lay out, save and close. Lines 194 and 195 are blank.
+Lay out, save and close. Lines 221 and 222 are blank.
 
-### Chunk 42 (lines 196 to 200)
+### Chunk 48 (lines 223 to 227)
 
 ```python
 def print_summary(df):
@@ -561,7 +636,7 @@ def print_summary(df):
 `print_summary` selects the CSV columns in their natural order, sorts the rows by version, L and workers,
 and prints a heading.
 
-### Chunk 43 (lines 201 to 204)
+### Chunk 49 (lines 228 to 231)
 
 ```python
     print(table.to_string(index=False, float_format=lambda v: f"{v:.3f}",
@@ -571,10 +646,10 @@ and prints a heading.
 ```
 
 Print the table without the pandas row numbers. Most numbers are shown with 3 decimals, but `max_abs_err`
-in scientific notation (for example 1.50e-08), because with 3 decimals it would always show 0.000. Lines 203
-and 204 are blank.
+in scientific notation (for example 1.50e-08), because with 3 decimals it would always show 0.000. Lines 230
+and 231 are blank.
 
-### Chunk 44 (lines 205 to 210)
+### Chunk 50 (lines 232 to 237)
 
 ```python
 def main():
@@ -586,9 +661,9 @@ def main():
 ```
 
 `main` reads the options: the CSV file (default `results/results.csv`) and the output folder (default
-`results`). Line 210 is blank.
+`results`). Line 237 is blank.
 
-### Chunk 45 (lines 211 to 215)
+### Chunk 51 (lines 238 to 242)
 
 ```python
     out_dir = Path(args.out)
@@ -600,21 +675,22 @@ def main():
 
 Create the output folder if needed, set the chart style, load the data and print the summary table.
 
-### Chunk 46 (lines 216 to 221)
+### Chunk 52 (lines 243 to 249)
 
 ```python
     plot_omp_scaling(df, out_dir)
     plot_cpu_vs_gpu(df, out_dir)
     plot_mpi_scaling(df, out_dir)
+    plot_mpi_model(df, out_dir)
     print(f"\nCharts written to {out_dir}/")
 
 
 ```
 
-Draw the three charts (each one is skipped with a message if its data is missing) and say where they are.
-Lines 220 and 221 are blank.
+Draw the four charts (each one is skipped with a message if its data is missing) and say where they are.
+Lines 248 and 249 are blank.
 
-### Chunk 47 (lines 222 to 223)
+### Chunk 53 (lines 250 to 251)
 
 ```python
 if __name__ == "__main__":

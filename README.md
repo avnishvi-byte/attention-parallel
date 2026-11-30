@@ -2,6 +2,27 @@
 
 CSCI 596 (Scientific Computing and Visualization) final project, USC.
 
+## The project in four animations
+
+**1. The problem.** Every word is compared with every word, so L words make an L x L grid of squares.
+
+![Every word looks at every word](docs/1_attention_grid.svg)
+
+**2. Version 1, cpu_omp.** OpenMP hands the rows out to CPU threads, which fill them at the same time.
+
+![OpenMP threads share out the rows](docs/2_openmp_rows.svg)
+
+**3. Versions 2 and 3, gpu_naive and gpu_tiled.** The tiled kernel fetches each word once per tile into
+fast shared memory, instead of once per square.
+
+![Naive vs tiled CUDA](docs/3_naive_vs_tiled.svg)
+
+**4. Version 4, mpi_gpu.** The rows are split over several GPUs; MPI shares the K and V words first.
+
+![MPI splits the rows over 4 GPUs](docs/4_mpi_split.svg)
+
+The animations use 8 words so every square is visible. They are made by `analysis/make_animations.py`.
+
 This project implements transformer self-attention (single head, FP32) four ways: OpenMP on the CPU,
 a naive CUDA version, a shared memory tiled CUDA version, and MPI + CUDA across several GPUs. Every
 version is checked against the same CPU reference and timed the same way. A simple performance model
@@ -49,7 +70,9 @@ gpu/        kernels.h, kernels.cu    naive and tiled CUDA kernels
             main_gpu.cu              gpu_naive and gpu_tiled driver (bin/gpu_attention --kernel ...)
 mpi/        main_mpi.cpp             mpi_gpu: MPI + CUDA, one GPU per rank
 jobs/       job_cpu.slurm, job_gpu.slurm, job_mpi.slurm
-analysis/   plot.py (charts), gpt2_heatmap.py (GPT-2 attention heatmaps)
+analysis/   plot.py (charts), gpt2_heatmap.py (GPT-2 attention heatmaps),
+            make_animations.py (the animated pictures at the top of this README)
+docs/       the four animated SVG pictures (generated)
 results/    results.csv, job logs and PNGs (generated)
 explained/  line by line explanation of the whole code base
 ```
@@ -174,8 +197,12 @@ sharing caches.
 scale (left), and the achieved GFLOP/s (right). Time grows like L^2 for all versions. The gap between
 naive and tiled is the benefit of reusing data from shared memory.
 
-**`results/mpi_scaling.png`**: measured speedup vs number of GPUs, the ideal line, and the predicted line
-from the model below (left), plus a stacked bar of compute_ms and comm_ms for every run (right).
+**`results/mpi_scaling.png`**: one panel per L. Each bar is one run (1 GPU, 2 GPUs on one node,
+4 GPUs on two nodes), split into computation (blue) and communication (orange), labelled with the total
+time and the speedup over 1 GPU.
+
+**`results/mpi_model.png`**: for the 4-GPU runs, the time predicted by the model below next to the
+measured time, with how far off the model is.
 
 ### The performance model
 
@@ -244,8 +271,13 @@ data from shared memory instead of reading global memory again.
 | 8192 | 2 (1 node) | 4.445 | 4.098 | 0.348 | 1.91 |
 | 8192 | 4 (2 nodes) | 3.550 | 2.011 | 1.539 | 2.39 |
 
-Compute splits almost perfectly over the GPUs, but the Allgather of K and V gets about 4x more expensive
-once it crosses the network between nodes. At L = 4096, four GPUs are slower than two.
+How to read the chart: each bar is the time for one attention computation. The blue part (computation)
+halves every time the number of GPUs doubles. The orange part (communication: sending K and V between
+GPUs with MPI_Allgather) stays small inside one node but grows about 4x once the data crosses the
+network between two nodes. At L = 4096 there is so little computation left that four GPUs are slower
+than two; at L = 8192 four GPUs still win.
+
+![Performance model vs measurement](results/mpi_model.png)
 
 The performance model, calibrated on the P = 2 runs (alpha = 0, BW = 6.13 GB/s), predicted the P = 4
 time 41.9% too low at L = 4096 and 28.8% too low at L = 8192. It was calibrated inside one node, so it
@@ -305,6 +337,10 @@ python3 analysis/gpt2_heatmap.py plot
   over all 9 heads (FP32 rounding).
   The default head is layer 4, head 3 (change with `plot --compare LAYER HEAD`): in that head "it" puts
   84% of its attention on "cat", so GPT-2 has worked out who was tired.
+
+![GPT-2 layer 4 head 3: our kernel vs PyTorch](results/gpt2_compare.png)
+
+![GPT-2 attention from our CUDA kernel, 9 heads](results/gpt2_attention.png)
 
 What to look for in the grid: layer 0 head 5 is almost a diagonal (each word looks at itself), many
 deeper heads put most of their attention on the first token "The" (a known GPT-2 habit, often called an

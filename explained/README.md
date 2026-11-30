@@ -51,7 +51,7 @@ Read in this order; each file builds on the ones before it.
            results/results.csv   (one line per run, written by jobs/*.slurm)
                     |
                     v
-           analysis/plot.py  -->  omp_scaling.png, cpu_vs_gpu.png, mpi_scaling.png
+           analysis/plot.py  -->  omp_scaling.png, cpu_vs_gpu.png, mpi_scaling.png, mpi_model.png
 
    GPT-2 path:
    analysis/gpt2_heatmap.py extract  -->  results/gpt2/*.qkv.bin  (real Q, K, V of GPT-2)
