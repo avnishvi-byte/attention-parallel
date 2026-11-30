@@ -4,7 +4,9 @@ CSCI 596 (Scientific Computing and Visualization) final project, USC.
 
 ## The project in four animations
 
-**1. The problem.** Every word is compared with every word, so L words make an L x L grid of squares.
+**1. The problem.** Each word gets three lists of d = 64 numbers: q (what it looks for), k (what it
+offers) and v (what it hands over). Every word's q is compared with every word's k, so L words make an
+L x L grid of squares.
 
 ![Every word looks at every word](docs/1_attention_grid.svg)
 

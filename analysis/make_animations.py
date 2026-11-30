@@ -122,10 +122,35 @@ class Grid:
 
 def picture_grid():
     dur, start, per = 11.0, 0.5, 0.12
-    g = Grid(100, 112, 26, 4)
-    body = [text(24, 36, "The problem: every word looks at every word", 18, weight="bold"),
-            text(g.x0 + g.size() / 2, 74, "word being looked at (keys) →", 12, MUTED, anchor="middle"),
-            text(g.x0 - 10, 88, "asking ↓", 12, MUTED, anchor="end")]
+    QKV = [("q", "#0072B2"), ("k", "#E69F00"), ("v", "#009E73")]
+    body = [text(24, 36, "The problem: every word looks at every word", 18, weight="bold")]
+
+    # part A: what q, k, v, d and L are
+    body.append(rect(24, 56, 712, 150, "#f6f8fa", rx=8, stroke=LINE, sw=1))
+    body.append(text(40, 80, "First, every word becomes 3 lists of numbers:", 13, INK, "bold"))
+    for i, (name, color) in enumerate(QKV):
+        y = 100 + i * 30
+        body.append(text(40, y + 13, f"w3 → {name}", 13, INK, "bold", font=MONO))
+        for j in range(16):
+            body.append(rect(100 + j * 12, y, 10, 18, color, rx=2))
+        body.append(text(100 + 16 * 12 + 6, y + 13, "... 64 numbers", 12, MUTED))
+    defs = [
+        ("q", " = query: what this word is looking for"),
+        ("k", " = key: what this word offers, like a label"),
+        ("v", " = value: the information this word hands over"),
+        ("d", " = 64: how many numbers are in each list"),
+        ("L", " = how many words there are (8 here)"),
+    ]
+    for i, (name, rest) in enumerate(defs):
+        y = 88 + i * 22
+        body.append(text(400, y, f'<tspan font-weight="bold" fill="{INK}">{name}</tspan>{rest}', 13, MUTED))
+    body.append(text(40, 196, "Q, K and V are these lists for all L words, stacked into tables of L rows x d columns.",
+                     12, MUTED))
+
+    # part B: the grid of comparisons
+    g = Grid(100, 268, 26, 4)
+    body += [text(g.x0 + g.size() / 2, 232, "word being looked at (its k) →", 12, MUTED, anchor="middle"),
+             text(40, 246, "asking (its q) ↓", 12, MUTED)]
     # row highlight drawn first so the label sits on top of it
     for r in range(N):
         on = start + r * N * per
@@ -135,17 +160,24 @@ def picture_grid():
         for c in range(N):
             on = start + (r * N + c) * per
             body.append(g.square(r, c, FILL, show(on, dur, dur)))
-    tx, ty = 380, 120
+    cap_y = g.y0 + g.size() + 26
+    for r in range(N):
+        on = start + r * N * per
+        body.append(text(40, cap_y, f"now: q of w{r + 1} is compared with the k of w1, w2, ... w8", 13, INK,
+                         anim=show(on, on + N * per, dur)))
+    body.append(text(40, cap_y, "done: 64 comparisons, one per square", 13, INK,
+                     anim=show(start + N * N * per, dur, dur)))
+    tx, ty = 380, 276
     lines = [
         ("Each square is one comparison:", "bold"),
-        ("score(asking word, other word) = q · k", "normal"),
-        ("(multiply 64 numbers and add them up)", "normal"),
+        ("score = q of the asking word · k of the other word", "normal"),
+        ("(· means: multiply the 64 pairs of numbers, add up)", "normal"),
         ("", ""),
         ("8 words → 8 × 8 = 64 squares", "normal"),
         ("real test: 8,192 words → 67 million squares", "normal"),
         ("", ""),
-        ("Then each row is turned into percentages", "normal"),
-        ("(softmax) and used to mix the words' values (V).", "normal"),
+        ("Then each row is turned into percentages (softmax)", "normal"),
+        ("and used to mix the v lists of all the words.", "normal"),
         ("", ""),
         ("All four versions compute this same grid.", "bold"),
         ("They differ in who fills the squares, and how fast.", "normal"),
@@ -153,7 +185,7 @@ def picture_grid():
     for i, (s, w) in enumerate(lines):
         if s:
             body.append(text(tx, ty + i * 20, s, 13, INK if w == "bold" else MUTED, w))
-    return svg(760, 370, body)
+    return svg(760, cap_y + 22, body)
 
 
 # ---------- picture 2: OpenMP ----------
