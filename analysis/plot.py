@@ -134,62 +134,89 @@ def predict_time(L, d, P, compute_1gpu, alpha, inv_bw):
     return compute_1gpu / P + comm
 
 
+def gpu_label(p):
+    return {1: "1 GPU", 2: "2 GPUs\n1 node", 4: "4 GPUs\n2 nodes"}.get(p, f"{p} GPUs")
+
+
 def plot_mpi_scaling(df, out_dir):
     mpi = df[df.version == "mpi_gpu"].sort_values(["L", "workers"])
+    groups = [(L, rows) for L, rows in mpi.groupby("L") if 1 in rows.workers.values]
+    if not groups:
+        print("mpi_scaling.png skipped: need mpi_gpu runs including P=1")
+        return
+
+    # One panel per L: a stacked bar per GPU count, computation (blue) under communication (orange).
+    fig, axes = plt.subplots(1, len(groups), figsize=(5 * len(groups), 4.2), squeeze=False)
+    for ax, (L, rows) in zip(axes[0], groups):
+        t1 = rows[rows.workers == 1].time_ms.iloc[0]
+        x = np.arange(len(rows))
+        ax.bar(x, rows.compute_ms, width=0.6, color=BLUE, edgecolor=SURFACE, linewidth=2,
+               label="computation")
+        ax.bar(x, rows.comm_ms, width=0.6, bottom=rows.compute_ms, color=ORANGE, edgecolor=SURFACE,
+               linewidth=2, label="communication")
+        for xi, r in zip(x, rows.itertuples()):
+            gain = "baseline" if r.workers == 1 else f"{t1 / r.time_ms:.2f}x faster"
+            ax.text(xi, r.time_ms, f"{r.time_ms:.2f} ms\n{gain}", ha="center", va="bottom",
+                    fontsize=9, color=INK)
+        ax.set_xticks(x)
+        ax.set_xticklabels([gpu_label(p) for p in rows.workers])
+        ax.set(title=f"L = {L} words", ylabel="time per attention (ms)")
+        ax.set_ylim(0, rows.time_ms.max() * 1.3)
+        ax.grid(axis="x", visible=False)
+    axes[0][0].legend(loc="upper right")
+    fig.suptitle("Multi-GPU attention: more GPUs shrink computation, but communication grows",
+                 fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_dir / "mpi_scaling.png")
+    plt.close(fig)
+
+
+def plot_mpi_model(df, out_dir):
+    mpi = df[df.version == "mpi_gpu"].sort_values(["L", "workers"])
     p2 = mpi[mpi.workers == 2]
-    if mpi.empty or p2.empty:
-        print("mpi_scaling.png skipped: need mpi_gpu runs including P=2")
+    if p2.empty:
+        print("mpi_model.png skipped: need mpi_gpu runs at P=2 to calibrate the model")
         return
     alpha, inv_bw = fit_comm_model(p2)
     print(f"\nComm model from P=2: alpha = {alpha:.3f} ms, BW = {1.0 / (inv_bw * 1e6):.2f} GB/s")
 
-    fig, (ax_speed, ax_bars) = plt.subplots(1, 2, figsize=(11, 4.2))
-    all_P = sorted(mpi.workers.unique())
-    ax_speed.plot(all_P, all_P, "--", color=MUTED, linewidth=1.5, label="ideal")
-
-    bar_positions, bar_labels, bar_x = [], [], 0.0
-    for (L, rows), color in zip(mpi.groupby("L"), SERIES):
+    # Compare predicted and measured time for every run the model was not calibrated on (P > 2).
+    labels, measured, predicted = [], [], []
+    for L, rows in mpi.groupby("L"):
         base = rows[rows.workers == 1]
         if base.empty:
-            print(f"L={L}: no P=1 run, skipping")
             continue
-        t1 = base.time_ms.iloc[0]
-        compute1 = base.compute_ms.iloc[0]
-        d = int(base.d.iloc[0])
-        P = rows.workers.to_numpy()
-        predicted = np.array([predict_time(L, d, p, compute1, alpha, inv_bw) for p in P])
+        compute1, d = base.compute_ms.iloc[0], int(base.d.iloc[0])
+        for r in rows[rows.workers > 2].itertuples():
+            pred = predict_time(L, d, r.workers, compute1, alpha, inv_bw)
+            err = 100.0 * (pred - r.time_ms) / r.time_ms
+            print(f"L={L} P={r.workers}: predicted {pred:.3f} ms, measured {r.time_ms:.3f} ms, "
+                  f"error {err:+.1f}%")
+            labels.append(f"L = {L}\n{r.workers} GPUs, 2 nodes")
+            measured.append(r.time_ms)
+            predicted.append(pred)
+    if not labels:
+        return
 
-        ax_speed.plot(P, t1 / rows.time_ms, "o-", color=color, label=f"measured, L={L}")
-        ax_speed.plot(P, t1 / predicted, "s:", color=color, label=f"predicted, L={L}")
-
-        for p, measured, pred in zip(P, rows.time_ms, predicted):
-            if p > 2:
-                err = 100.0 * (pred - measured) / measured
-                print(f"L={L} P={p}: predicted {pred:.3f} ms, measured {measured:.3f} ms, error {err:+.1f}%")
-
-        for r in rows.itertuples():
-            first = not bar_positions
-            ax_bars.bar(bar_x, r.compute_ms, color=BLUE, edgecolor=SURFACE, linewidth=2,
-                        label="compute_ms" if first else None)
-            ax_bars.bar(bar_x, r.comm_ms, bottom=r.compute_ms, color=ORANGE, edgecolor=SURFACE,
-                        linewidth=2, label="comm_ms" if first else None)
-            bar_positions.append(bar_x)
-            bar_labels.append(f"P={r.workers}\nL={L}")
-            bar_x += 1
-        bar_x += 0.5
-
-    ax_speed.set(title="Multi-GPU speedup", xlabel="GPUs (MPI ranks)", ylabel="speedup over 1 GPU")
-    power_of_two_axis(ax_speed, all_P)
-    ax_speed.legend(fontsize=8)
-
-    ax_bars.set_xticks(bar_positions)
-    ax_bars.set_xticklabels(bar_labels, fontsize=8)
-    ax_bars.set(title="Where the time goes", ylabel="time (ms)")
-    ax_bars.grid(axis="x", visible=False)
-    ax_bars.legend()
-
+    x = np.arange(len(labels))
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    ax.bar(x - 0.18, predicted, width=0.36, color=MUTED, edgecolor=SURFACE, label="predicted by model")
+    ax.bar(x + 0.18, measured, width=0.36, color=ORANGE, edgecolor=SURFACE, label="measured")
+    top = max(max(predicted), max(measured)) * 1.45
+    for xi, pred, meas in zip(x, predicted, measured):
+        ax.text(xi - 0.18, pred, f"{pred:.2f} ms", ha="center", va="bottom", fontsize=9)
+        ax.text(xi + 0.18, meas, f"{meas:.2f} ms", ha="center", va="bottom", fontsize=9)
+        ax.text(xi, max(pred, meas) + 0.12 * top, f"model {100.0 * (meas - pred) / meas:.0f}% too low",
+                ha="center", va="bottom", fontsize=9, fontweight="bold", color=INK)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set(title="Model calibrated inside one node misses the slower network",
+           ylabel="time per attention (ms)")
+    ax.set_ylim(0, top)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper left")
     fig.tight_layout()
-    fig.savefig(out_dir / "mpi_scaling.png")
+    fig.savefig(out_dir / "mpi_model.png")
     plt.close(fig)
 
 
@@ -216,6 +243,7 @@ def main():
     plot_omp_scaling(df, out_dir)
     plot_cpu_vs_gpu(df, out_dir)
     plot_mpi_scaling(df, out_dir)
+    plot_mpi_model(df, out_dir)
     print(f"\nCharts written to {out_dir}/")
 
 
