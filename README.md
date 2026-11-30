@@ -23,7 +23,7 @@ fast shared memory, instead of once per square.
 
 ![MPI splits the rows over 4 GPUs](docs/4_mpi_split.svg)
 
-The animations use 8 words so every square is visible. They are made by `analysis/make_animations.py`.
+The animations use 8 words so every square is visible.
 
 This project implements transformer self-attention (single head, FP32) four ways: OpenMP on the CPU,
 a naive CUDA version, a shared memory tiled CUDA version, and MPI + CUDA across several GPUs. Every
@@ -72,9 +72,8 @@ gpu/        kernels.h, kernels.cu    naive and tiled CUDA kernels
             main_gpu.cu              gpu_naive and gpu_tiled driver (bin/gpu_attention --kernel ...)
 mpi/        main_mpi.cpp             mpi_gpu: MPI + CUDA, one GPU per rank
 jobs/       job_cpu.slurm, job_gpu.slurm, job_mpi.slurm
-analysis/   plot.py (charts), gpt2_heatmap.py (GPT-2 attention heatmaps),
-            make_animations.py (the animated pictures at the top of this README)
-docs/       the four animated SVG pictures (generated)
+analysis/   plot.py (charts), gpt2_heatmap.py (GPT-2 attention heatmaps)
+docs/       the four animated pictures at the top of this README
 results/    results.csv, job logs and PNGs (generated)
 explained/  line by line explanation of the whole code base
 ```
