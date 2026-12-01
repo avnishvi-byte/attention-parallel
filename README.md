@@ -31,23 +31,6 @@ version is checked against the same CPU reference and timed the same way. A simp
 predicts multi-GPU scaling and is compared with the measured numbers. Finally, the naive kernel is fed
 the real queries and keys of GPT-2 to visualize what a trained language model pays attention to.
 
-## The molecular dynamics analogy
-
-Attention is an all-pairs problem, just like molecular dynamics (MD).
-
-| Molecular dynamics | Attention |
-| --- | --- |
-| N atoms | L tokens (words) |
-| every atom interacts with every atom | every word attends to every word |
-| pair force from distance | pair score from a dot product q_i . k_j |
-| sum the forces on each atom | weighted sum of values for each word |
-| O(N^2) work per step | O(L^2 d) work per layer |
-| spatial decomposition over ranks | query rows split over GPUs |
-| atoms near a boundary are copied between ranks | keys and values are gathered to every rank |
-
-The same tools that make MD fast (data reuse in fast memory, splitting the work over processors,
-and paying for communication) make attention fast.
-
 ## The math
 
 For L tokens and head dimension d, with Q, K, V stored as row-major L x d arrays:
