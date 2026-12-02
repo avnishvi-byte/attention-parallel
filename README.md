@@ -324,11 +324,6 @@ python3 analysis/gpt2_heatmap.py plot
 
 ![GPT-2 layer 4 head 3: our kernel vs PyTorch](results/gpt2_compare.png)
 
-![GPT-2 attention from our CUDA kernel, 9 heads](results/gpt2_attention.png)
-
-What to look for in the grid: layer 0 head 5 is almost a diagonal (each word looks at itself), many
-deeper heads put most of their attention on the first token "The" (a known GPT-2 habit, often called an
-attention sink), and layer 4 head 3 links "it" to "cat".
 
 ## Limitations and future work
 
