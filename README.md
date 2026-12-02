@@ -1,8 +1,8 @@
-# Parallel Attention on GPUs
+# Speeding Up the Attention
 
 CSCI 596 (Scientific Computing and Visualization) final project, USC.
 
-## The project in four animations
+
 
 **1. The problem.** Each word gets three lists of d = 64 numbers: q (what it looks for), k (what it
 offers) and v (what it hands over). Every word's q is compared with every word's k, so L words make an
