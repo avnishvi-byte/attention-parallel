@@ -19,9 +19,9 @@ fast shared memory, instead of once per square.
 
 ![Naive vs tiled CUDA](docs/3_naive_vs_tiled.svg)
 
-**4. Version 4, mpi_gpu.** The rows are split over several GPUs; MPI shares the K and V words first.
+**4. Version 4, mpi_gpu.** The rows are split over 4 GPUs on 2 computers (2 GPUs per node); MPI_Allgather shares the K and V words first, fast inside a computer and slow across the network.
 
-![MPI splits the rows over 4 GPUs](docs/4_mpi_split.svg)
+![MPI splits the rows over 4 GPUs on 2 computers](docs/4_mpi_split.svg)
 
 The animations use 8 words so every square is visible.
 

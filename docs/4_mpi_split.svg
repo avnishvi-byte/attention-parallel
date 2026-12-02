@@ -1,26 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="830" height="520" viewBox="0 0 830 520">
-<rect x="0.5" y="0.5" width="829" height="519" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<text x="24" y="36" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Version 4, mpi_gpu: split the rows over 4 GPUs (one MPI rank each)</text>
-<text x="200" y="96" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">word being looked at (keys) →</text>
-<text x="80" y="110" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">asking ↓</text>
-<rect x="18" y="380" width="600" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.0001;0.2308" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="28" y="396" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">1. Split: each GPU makes only its own 2 rows of Q, K and V.</text>
-<rect x="18" y="404" width="600" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.2308;0.4615" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="28" y="420" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">2. Share: MPI_Allgather sends every GPU's K and V words to all the others.</text>
-<rect x="18" y="428" width="600" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.4615;0.7385" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="28" y="444" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">3. Compute: all 4 GPUs run the tiled kernel on their own rows at the same time.</text>
-<rect x="18" y="452" width="600" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7385" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="28" y="468" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">4. Done: each GPU filled 1/4 of the squares.</text>
-<text x="28" y="500" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">Measured at L = 8,192 on V100s: 2 GPUs 1.9×, 4 GPUs 2.4× faster than 1 GPU. Not 4×, because step 2 takes time.</text>
-<rect x="90" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="118" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="146" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="174" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="202" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="230" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="258" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="286" y="132" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="660" viewBox="0 0 860 660">
+<rect x="0.5" y="0.5" width="859" height="659" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<text x="24" y="36" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Version 4, mpi_gpu: split the rows over 4 GPUs on 2 computers (one MPI rank each)</text>
+<text x="24" y="58" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">Each CARC computer (node) has 2 GPUs. Sharing inside a computer is fast; between computers it goes over the network and is slow.</text>
+<text x="200" y="124" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">word being looked at (keys) →</text>
+<text x="80" y="138" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">asking ↓</text>
+<rect x="18" y="494" width="790" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.0001;0.1667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="28" y="510" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">1. Split: each GPU makes only its own 2 rows of Q, K and V.</text>
+<rect x="18" y="518" width="790" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1667;0.3" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="28" y="534" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">2a. MPI_Allgather, inside each computer (fast link): GPU 1 ↔ GPU 2, GPU 3 ↔ GPU 4. 4 fast messages.</text>
+<rect x="18" y="542" width="790" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.3;0.6" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="28" y="558" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">2b. MPI_Allgather, across the network (slow): each GPU gets the other computer's 4 words. 8 slow messages.</text>
+<rect x="18" y="566" width="790" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.6;0.8267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="28" y="582" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">3. Compute: all 4 GPUs run the tiled kernel on their own rows at the same time.</text>
+<rect x="18" y="590" width="790" height="22" rx="4" fill="#fff1c9" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1" keyTimes="0;0.8267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="28" y="606" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">4. Done: each GPU filled 1/4 of the squares.</text>
+<text x="28" y="638" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">Measured at L = 8,192 on V100s: 2 GPUs (1 computer) 1.9×, 4 GPUs (2 computers) 2.4× faster than 1 GPU. Not 4×, because step 2b is slow.</text>
 <rect x="90" y="160" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
 <rect x="118" y="160" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
 <rect x="146" y="160" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
@@ -77,205 +72,229 @@
 <rect x="230" y="328" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
 <rect x="258" y="328" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
 <rect x="286" y="328" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<text x="80" y="148" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w1</text>
-<rect x="50" y="139" width="6" height="10" rx="2" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="102" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w1</text>
-<text x="80" y="176" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w2</text>
+<rect x="90" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="118" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="146" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="174" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="202" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="230" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="258" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="286" y="356" width="24" height="24" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<text x="80" y="176" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w1</text>
 <rect x="50" y="167" width="6" height="10" rx="2" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="130" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w2</text>
-<text x="80" y="204" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w3</text>
-<rect x="50" y="195" width="6" height="10" rx="2" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="158" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w3</text>
-<text x="80" y="232" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w4</text>
+<text x="102" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w1</text>
+<text x="80" y="204" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w2</text>
+<rect x="50" y="195" width="6" height="10" rx="2" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="130" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w2</text>
+<text x="80" y="232" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w3</text>
 <rect x="50" y="223" width="6" height="10" rx="2" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="186" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w4</text>
-<text x="80" y="260" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w5</text>
-<rect x="50" y="251" width="6" height="10" rx="2" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="214" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w5</text>
-<text x="80" y="288" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w6</text>
+<text x="158" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w3</text>
+<text x="80" y="260" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w4</text>
+<rect x="50" y="251" width="6" height="10" rx="2" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="186" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w4</text>
+<text x="80" y="288" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w5</text>
 <rect x="50" y="279" width="6" height="10" rx="2" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="242" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w6</text>
-<text x="80" y="316" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w7</text>
-<rect x="50" y="307" width="6" height="10" rx="2" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="270" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w7</text>
-<text x="80" y="344" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w8</text>
+<text x="214" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w5</text>
+<text x="80" y="316" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w6</text>
+<rect x="50" y="307" width="6" height="10" rx="2" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="242" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w6</text>
+<text x="80" y="344" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w7</text>
 <rect x="50" y="335" width="6" height="10" rx="2" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="298" y="123" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w8</text>
-<rect x="90" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="132" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="188" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="244" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="300" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="90" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.4923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="118" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5192" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="146" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="174" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5731" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="202" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="230" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6269" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="258" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="286" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6808" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<rect x="87" y="130" width="226" height="56" rx="5" fill="none" stroke="#0072B2" stroke-width="2" opacity="1"></rect>
-<rect x="87" y="186" width="226" height="56" rx="5" fill="none" stroke="#E69F00" stroke-width="2" opacity="1"></rect>
-<rect x="87" y="242" width="226" height="56" rx="5" fill="none" stroke="#009E73" stroke-width="2" opacity="1"></rect>
-<rect x="87" y="298" width="226" height="56" rx="5" fill="none" stroke="#CC79A7" stroke-width="2" opacity="1"></rect>
-<text x="370" y="110" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">K and V words each GPU holds</text>
-<rect x="370" y="132" width="440" height="50" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="2" opacity="1"></rect>
-<text x="382" y="154" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 1</text>
-<text x="382" y="170" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 0</text>
-<rect x="450" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="450" y="144" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="469" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1</text>
-<rect x="494" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="494" y="144" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="513" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2</text>
-<rect x="538" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="538" y="144" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="557" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3<animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="582" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="582" y="144" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="601" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4<animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="626" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="626" y="144" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="645" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5<animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="670" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="670" y="144" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="689" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6<animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="714" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="714" y="144" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="733" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7<animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="758" y="144" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="758" y="144" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="777" y="162" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8<animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="370" y="188" width="440" height="50" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="2" opacity="1"></rect>
-<text x="382" y="210" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 2</text>
-<text x="382" y="226" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 1</text>
-<rect x="450" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="450" y="200" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="469" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1<animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="494" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="494" y="200" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="513" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2<animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="538" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="538" y="200" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="557" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3</text>
-<rect x="582" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="582" y="200" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="601" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4</text>
-<rect x="626" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="626" y="200" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="645" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5<animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="670" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="670" y="200" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="689" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6<animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="714" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="714" y="200" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="733" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7<animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="758" y="200" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="758" y="200" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="777" y="218" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8<animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="370" y="244" width="440" height="50" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="2" opacity="1"></rect>
-<text x="382" y="266" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 3</text>
-<text x="382" y="282" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 2</text>
-<rect x="450" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="450" y="256" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="469" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1<animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="494" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="494" y="256" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="513" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2<animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="538" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="538" y="256" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="557" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3<animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="582" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="582" y="256" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="601" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4<animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="626" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="626" y="256" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="645" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5</text>
-<rect x="670" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="670" y="256" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="689" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6</text>
-<rect x="714" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="714" y="256" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="733" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7<animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="758" y="256" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="758" y="256" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="777" y="274" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8<animate attributeName="opacity" values="0;1" keyTimes="0;0.3923" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="370" y="300" width="440" height="50" rx="6" fill="#ffffff" stroke="#CC79A7" stroke-width="2" opacity="1"></rect>
-<text x="382" y="322" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 4</text>
-<text x="382" y="338" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 3</text>
-<rect x="450" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="450" y="312" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="469" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1<animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="494" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="494" y="312" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="513" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2<animate attributeName="opacity" values="0;1" keyTimes="0;0.2538" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="538" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="538" y="312" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="557" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3<animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="582" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="582" y="312" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="601" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4<animate attributeName="opacity" values="0;1" keyTimes="0;0.3" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="626" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="626" y="312" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="645" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5<animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="670" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="670" y="312" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></rect>
-<text x="689" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6<animate attributeName="opacity" values="0;1" keyTimes="0;0.3462" calcMode="discrete" dur="13s" repeatCount="indefinite"/></text>
-<rect x="714" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="714" y="312" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="733" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7</text>
-<rect x="758" y="312" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
-<rect x="758" y="312" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
-<text x="777" y="330" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8</text>
+<text x="270" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w7</text>
+<text x="80" y="372" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="end">w8</text>
+<rect x="50" y="363" width="6" height="10" rx="2" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="298" y="151" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">w8</text>
+<rect x="90" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="160" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="188" width="24" height="24" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="216" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="244" width="24" height="24" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="272" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="300" width="24" height="24" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="328" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="90" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6267" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="118" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.65" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="146" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6733" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="174" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.6967" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="202" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.72" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="230" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7433" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="258" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.7667" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="286" y="356" width="24" height="24" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.79" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<rect x="87" y="158" width="226" height="56" rx="5" fill="none" stroke="#0072B2" stroke-width="2" opacity="1"></rect>
+<rect x="87" y="214" width="226" height="56" rx="5" fill="none" stroke="#E69F00" stroke-width="2" opacity="1"></rect>
+<rect x="87" y="270" width="226" height="56" rx="5" fill="none" stroke="#009E73" stroke-width="2" opacity="1"></rect>
+<rect x="87" y="326" width="226" height="56" rx="5" fill="none" stroke="#CC79A7" stroke-width="2" opacity="1"></rect>
+<text x="390" y="116" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">K and V words each GPU holds</text>
+<rect x="378" y="128" width="454" height="146" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5" opacity="1"></rect>
+<text x="390" y="147" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">Computer 1</text>
+<text x="480" y="147" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">(one node, 2 GPUs inside)</text>
+<rect x="790" y="206" width="8" height="12" rx="2" fill="#d0d7de" stroke="none" stroke-width="0" opacity="1"></rect>
+<rect x="790" y="206" width="8" height="12" rx="2" fill="#2da44e" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1667;0.3" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="784" y="216" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="10" font-weight="bold" fill="#2da44e" text-anchor="end">fast link<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1667;0.3" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="378" y="322" width="454" height="146" rx="10" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5" opacity="1"></rect>
+<text x="390" y="341" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">Computer 2</text>
+<text x="480" y="341" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">(one node, 2 GPUs inside)</text>
+<rect x="790" y="400" width="8" height="12" rx="2" fill="#d0d7de" stroke="none" stroke-width="0" opacity="1"></rect>
+<rect x="790" y="400" width="8" height="12" rx="2" fill="#2da44e" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1667;0.3" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="784" y="410" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="10" font-weight="bold" fill="#2da44e" text-anchor="end">fast link<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1667;0.3" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="601" y="274" width="8" height="48" rx="2" fill="#d0d7de" stroke="none" stroke-width="0" opacity="1"></rect>
+<rect x="601" y="274" width="8" height="48" rx="2" fill="#d9822b" stroke="none" stroke-width="0" opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.3;0.6" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="617" y="302" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="normal" fill="#57606a" text-anchor="start">network between the computers (slow)<animate attributeName="opacity" values="1;0;1" keyTimes="0;0.3;0.6" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<text x="617" y="302" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#d9822b" text-anchor="start">network between the computers (slow)<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.3;0.6" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="390" y="158" width="430" height="48" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="2" opacity="1"></rect>
+<text x="400" y="179" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 1</text>
+<text x="400" y="195" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 0</text>
+<rect x="464" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="464" y="169" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="483" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1</text>
+<rect x="508" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="508" y="169" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="527" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2</text>
+<rect x="552" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="552" y="169" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="571" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="596" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="596" y="169" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="615" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="640" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="640" y="169" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="659" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="684" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="684" y="169" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="703" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="728" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="728" y="169" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="747" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="772" y="169" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="772" y="169" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="791" y="187" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="390" y="218" width="430" height="48" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="2" opacity="1"></rect>
+<text x="400" y="239" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 2</text>
+<text x="400" y="255" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 1</text>
+<rect x="464" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="464" y="229" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="483" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="508" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="508" y="229" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="527" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="552" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="552" y="229" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="571" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3</text>
+<rect x="596" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="596" y="229" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="615" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4</text>
+<rect x="640" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="640" y="229" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="659" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="684" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="684" y="229" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="703" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="728" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="728" y="229" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="747" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="772" y="229" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="772" y="229" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="791" y="247" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="390" y="352" width="430" height="48" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="2" opacity="1"></rect>
+<text x="400" y="373" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 3</text>
+<text x="400" y="389" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 2</text>
+<rect x="464" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="464" y="363" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="483" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="508" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="508" y="363" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="527" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="552" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="552" y="363" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="571" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="596" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="596" y="363" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="615" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="640" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="640" y="363" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="659" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5</text>
+<rect x="684" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="684" y="363" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="703" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6</text>
+<rect x="728" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="728" y="363" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="747" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="772" y="363" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="772" y="363" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="791" y="381" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="390" y="412" width="430" height="48" rx="6" fill="#ffffff" stroke="#CC79A7" stroke-width="2" opacity="1"></rect>
+<text x="400" y="433" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">GPU 4</text>
+<text x="400" y="449" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="normal" fill="#57606a" text-anchor="start">rank 3</text>
+<rect x="464" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="464" y="423" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="483" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w1<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="508" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="508" y="423" width="38" height="26" rx="4" fill="#0072B2" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="527" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">w2<animate attributeName="opacity" values="0;1" keyTimes="0;0.3933" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="552" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="552" y="423" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="571" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w3<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="596" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="596" y="423" width="38" height="26" rx="4" fill="#E69F00" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="615" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w4<animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="640" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="640" y="423" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="659" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w5<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="684" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="684" y="423" width="38" height="26" rx="4" fill="#009E73" stroke="none" stroke-width="0" opacity="1"><animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></rect>
+<text x="703" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w6<animate attributeName="opacity" values="0;1" keyTimes="0;0.2" calcMode="discrete" dur="15s" repeatCount="indefinite"/></text>
+<rect x="728" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="728" y="423" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="747" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w7</text>
+<rect x="772" y="423" width="38" height="26" rx="4" fill="#eef1f4" stroke="#d0d7de" stroke-width="1" opacity="1"></rect>
+<rect x="772" y="423" width="38" height="26" rx="4" fill="#CC79A7" stroke="none" stroke-width="0" opacity="1"></rect>
+<text x="791" y="441" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="bold" fill="#1f2328" text-anchor="middle">w8</text>
 </svg>
